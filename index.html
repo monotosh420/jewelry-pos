@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,36 +37,62 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 8mm;
+                margin: 10mm;
             }
             html, body {
-                width: 210mm;
-                height: 297mm;
+                width: 210mm !important;
+                min-height: 297mm !important;
                 background: #ffffff !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
-            body * {
-                visibility: hidden;
+            #login-screen, #app-container, #toast-box, #confirm-modal {
+                display: none !important;
             }
-            #printable-area, #printable-area * {
-                visibility: visible;
-            }
-            #printable-area {
-                position: fixed !important;
-                left: 0 !important;
-                top: 0 !important;
-                width: 100% !important;
-                max-width: 100% !important;
+            #print-modal {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                background: #ffffff !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            #print-modal > div {
+                max-width: 100% !important;
+                width: 100% !important;
+                max-height: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+            #print-modal-scroll {
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+            #printable-area {
+                width: 190mm !important;
+                max-width: 190mm !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
                 background: #ffffff !important;
             }
             .a4-invoice-sheet {
                 width: 100% !important;
+                min-height: 275mm !important;
                 max-width: none !important;
                 border: 1.5px solid #92400e !important;
                 box-shadow: none !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
                 page-break-inside: avoid;
             }
             .no-print {
@@ -100,22 +127,22 @@
 
     <!-- PRINT MODAL (For Invoice & Barcode Tag) -->
     <div id="print-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="p-3.5 border-b flex items-center justify-between bg-amber-50 no-print">
                 <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2">
-                    <i class="fas fa-print text-amber-600"></i> Print Preview
+                    <i class="fas fa-print text-amber-600"></i> A4 Print Preview
                 </h3>
                 <button type="button" onclick="closePrintModal()" class="p-1.5 text-gray-500 hover:text-gray-800 rounded-lg">
                     <i class="fas fa-times text-lg"></i>
                 </button>
             </div>
-            <div class="p-4 overflow-y-auto flex-1 bg-gray-100">
+            <div id="print-modal-scroll" class="p-4 overflow-y-auto flex-1 bg-gray-100">
                 <div id="printable-area"></div>
             </div>
             <div class="p-3.5 border-t bg-white flex gap-3 no-print">
                 <button type="button" onclick="closePrintModal()" class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl text-sm">Close</button>
                 <button type="button" onclick="window.print()" class="flex-1 py-2.5 gold-gradient text-white font-bold rounded-xl text-sm shadow">
-                    <i class="fas fa-print mr-1"></i> Print Now
+                    <i class="fas fa-print mr-1"></i> Print A4 Now
                 </button>
             </div>
         </div>
@@ -224,16 +251,12 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Making Charge (₹) <span class="text-[10px] text-amber-800 font-normal">(Gold: ₹/g, Silver: per piece)</span></label>
-                    <input type="number" id="item-custom-making" value="0" placeholder="Silver per-piece making (0 if none)" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/50">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Hallmark Charge (₹)</label>
-                    <input type="number" id="item-hallmark-charge" value="0" placeholder="0 if not applicable" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/50">
-                </div>
-            </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-gray-500 text-xs font-semibold mb-1">
+                            <span>Branch Stock</span>
+                            <i class="fas fa-box-open text-amber-500 text-base"></i>
+                        </div>
                         <div id="stat-stock-count" class="text-2xl font-bold text-gray-900">0 pcs</div>
                         <div id="stat-stock-weight" class="text-xs text-amber-700 font-medium mt-0.5">Total Wt: 0.000 g</div>
                     </div>
@@ -395,7 +418,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Item Name *</label>
-                                <input type="text" id="item-name" required placeholder="e.g. Gold Ring / Bangle" class="w-full px-3 py-2.5 rounded-xl border text-sm">
+                                <input type="text" id="item-name" required placeholder="e.g. Gold Ring / Silver Anklet" class="w-full px-3 py-2.5 rounded-xl border text-sm">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Size</label>
@@ -415,7 +438,7 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Net Weight (g) *</label>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Net Weight (g) / Qty *</label>
                                 <input type="number" step="0.001" id="item-net-wt" required placeholder="0.000" class="w-full px-2 py-2.5 rounded-xl border text-xs font-bold">
                             </div>
                             <div>
@@ -425,8 +448,8 @@
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Making Charge (₹) <span class="text-[10px] text-amber-800 font-normal">(Gold: ₹/g or ₹, Silver: per piece)</span></label>
-                                <input type="number" id="item-custom-making" value="0" placeholder="Silver per-piece making (0 if none)" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/50">
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Making Charge (₹) <span class="text-[10px] text-amber-800 font-normal">(Silver: per-piece ₹ or 0; Gold: override ₹/g or ₹)</span></label>
+                                <input type="number" id="item-custom-making" value="0" placeholder="Per-piece silver making (0 if none)" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/50">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Hallmark Charge (₹)</label>
@@ -785,7 +808,6 @@
                     }
                 }
 
-                // Recover from any previous localStorage key if current is empty/default
                 for (const oldKey of LEGACY_STORAGE_KEYS) {
                     const rawOld = localStorage.getItem(oldKey);
                     if (!rawOld) continue;
@@ -1621,75 +1643,83 @@
 
             const area = document.getElementById('printable-area');
             area.innerHTML = `
-                <div class="a4-invoice-sheet bg-white p-6 border border-amber-800 text-gray-900 space-y-4 text-sm w-full max-w-[210mm] mx-auto">
-                    <div class="flex justify-between items-center border-b-2 border-amber-800 pb-3.5 gap-3">
-                        <div class="w-16 h-16 flex items-center justify-center">
-                            ${branch.leftLogo ? `<img src="${branch.leftLogo}" alt="Logo" class="max-h-16 max-w-16 object-contain">` : ``}
-                        </div>
-                        <div class="text-center flex-1 space-y-0.5">
-                            <h1 class="text-2xl font-black uppercase tracking-wide text-gray-950">${branch.name}</h1>
-                            ${branch.address ? `<p class="text-xs text-gray-700">${branch.address}</p>` : ''}
-                            <p class="text-xs text-gray-700">${branch.phone || ''} ${branch.email ? `| ${branch.email}` : ''}</p>
-                            ${branch.gstNumber ? `<p class="font-mono text-xs font-bold text-gray-900">GSTIN: ${branch.gstNumber}</p>` : ''}
-                        </div>
-                        <div class="w-16 h-16 flex items-center justify-center">
-                            ${branch.rightLogo ? `<img src="${branch.rightLogo}" alt="Logo" class="max-h-16 max-w-16 object-contain">` : ``}
-                        </div>
-                    </div>
-
-                    <div class="flex justify-between items-start gap-4 text-xs bg-amber-50/40 p-3 rounded-lg border border-amber-200">
-                        <div class="space-y-0.5">
-                            <div class="text-sm font-bold text-gray-950">Customer: ${inv.custName}</div>
-                            ${inv.custPhone ? `<div class="text-gray-700">Phone: ${inv.custPhone}</div>` : ''}
-                            ${inv.custAddress ? `<div class="text-gray-700">Address: ${inv.custAddress}</div>` : ''}
-                        </div>
-                        <div class="text-right space-y-0.5">
-                            <div><b>Invoice No:</b> <span class="font-mono font-bold">${inv.invoiceNo}</span></div>
-                            <div><b>Date:</b> ${new Date(inv.date).toLocaleDateString('en-IN')}</div>
-                        </div>
-                    </div>
-
-                    <table class="w-full border-collapse text-xs border border-gray-300">
-                        <thead>
-                            <tr class="bg-amber-900 text-white text-[11px]">
-                                <th class="py-2 px-2.5 text-left border border-amber-900">Item Description</th>
-                                <th class="py-2 px-2 text-center border border-amber-900">Purity</th>
-                                <th class="py-2 px-2 text-center border border-amber-900">Net Wt</th>
-                                <th class="py-2 px-2.5 text-right border border-amber-900">Metal</th>
-                                <th class="py-2 px-2.5 text-right border border-amber-900">Making</th>
-                                <th class="py-2 px-2.5 text-right border border-amber-900">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            ${inv.items.map(it => `
-                                <tr>
-                                    <td class="py-2 px-2.5 border border-gray-200">
-                                        <div class="font-bold text-gray-900">${it.name} ${it.size ? `(${it.size})` : ''}</div>
-                                        <div class="text-[10px] font-mono text-gray-500">ID: ${it.id} ${it.huid ? `| HUID: ${it.huid}` : ''}</div>
-                                        ${Number(it.hallmarkCharge || 0) > 0 ? `<div class="text-[10px] text-gray-800">Hallmark Charge: ₹${Number(it.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
-                                        ${it.addonName ? `<div class="text-[10px] text-gray-800">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
-                                    </td>
-                                    <td class="py-2 px-2 text-center font-bold border border-gray-200">${it.purity}</td>
-                                    <td class="py-2 px-2 text-center font-bold border border-gray-200">${Number(it.netWt).toFixed(3)}g</td>
-                                    <td class="py-2 px-2.5 text-right border border-gray-200">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
-                                    <td class="py-2 px-2.5 text-right border border-gray-200">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
-                                    <td class="py-2 px-2.5 text-right font-bold border border-gray-200">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-
-                    <div class="flex justify-end pt-1">
-                        <div class="w-full sm:w-72 bg-amber-50/50 p-3 rounded-lg border border-amber-300 space-y-1.5 text-xs">
-                            ${inv.extraAddon > 0 ? `<div class="flex justify-between"><span>Additional Charges:</span><span>₹${inv.extraAddon.toLocaleString('en-IN')}</span></div>` : ''}
-                            ${inv.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Discount:</span><span>- ₹${inv.discount.toLocaleString('en-IN')}</span></div>` : ''}
-                            <div class="flex justify-between font-semibold"><span>Subtotal:</span><span>₹${inv.subtotal.toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between text-gray-700"><span>CGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between text-gray-700"><span>SGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between border-t border-amber-400 pt-2 text-base font-black text-gray-950">
-                                <span>Grand Total:</span>
-                                <span>₹${inv.grandTotal.toLocaleString('en-IN')}</span>
+                <div class="a4-invoice-sheet bg-white p-7 border-2 border-amber-800 text-gray-900 text-sm w-full mx-auto flex flex-col justify-between">
+                    <div class="space-y-5">
+                        <div class="flex justify-between items-center border-b-2 border-amber-800 pb-4 gap-4">
+                            <div class="w-20 h-20 flex items-center justify-center">
+                                ${branch.leftLogo ? `<img src="${branch.leftLogo}" alt="Logo" class="max-h-20 max-w-20 object-contain">` : ``}
                             </div>
+                            <div class="text-center flex-1 space-y-1">
+                                <div class="text-[11px] font-bold uppercase tracking-widest text-amber-800">Tax Invoice / Cash Memo</div>
+                                <h1 class="text-2xl font-black uppercase tracking-wide text-gray-950">${branch.name}</h1>
+                                ${branch.address ? `<p class="text-xs text-gray-700">${branch.address}</p>` : ''}
+                                <p class="text-xs text-gray-700">${branch.phone || ''} ${branch.email ? `| ${branch.email}` : ''}</p>
+                                ${branch.gstNumber ? `<p class="font-mono text-xs font-bold text-gray-900">GSTIN: ${branch.gstNumber}</p>` : ''}
+                            </div>
+                            <div class="w-20 h-20 flex items-center justify-center">
+                                ${branch.rightLogo ? `<img src="${branch.rightLogo}" alt="Logo" class="max-h-20 max-w-20 object-contain">` : ``}
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-start gap-4 text-xs bg-amber-50/40 p-3.5 rounded-lg border border-amber-200">
+                            <div class="space-y-1">
+                                <div class="text-sm font-bold text-gray-950">Customer: ${inv.custName}</div>
+                                ${inv.custPhone ? `<div class="text-gray-700">Phone: ${inv.custPhone}</div>` : ''}
+                                ${inv.custAddress ? `<div class="text-gray-700">Address: ${inv.custAddress}</div>` : ''}
+                            </div>
+                            <div class="text-right space-y-1">
+                                <div><b>Invoice No:</b> <span class="font-mono font-bold">${inv.invoiceNo}</span></div>
+                                <div><b>Date:</b> ${new Date(inv.date).toLocaleDateString('en-IN')}</div>
+                            </div>
+                        </div>
+
+                        <table class="w-full border-collapse text-xs border border-gray-400">
+                            <thead>
+                                <tr class="bg-amber-900 text-white text-xs">
+                                    <th class="py-2.5 px-3 text-left border border-amber-900">Item Description</th>
+                                    <th class="py-2.5 px-2 text-center border border-amber-900">Purity</th>
+                                    <th class="py-2.5 px-2 text-center border border-amber-900">Net Wt</th>
+                                    <th class="py-2.5 px-3 text-right border border-amber-900">Metal</th>
+                                    <th class="py-2.5 px-3 text-right border border-amber-900">Making</th>
+                                    <th class="py-2.5 px-3 text-right border border-amber-900">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-300">
+                                ${inv.items.map(it => `
+                                    <tr>
+                                        <td class="py-2.5 px-3 border border-gray-300">
+                                            <div class="font-bold text-gray-900">${it.name} ${it.size ? `(${it.size})` : ''}</div>
+                                            <div class="text-[11px] font-mono text-gray-500">ID: ${it.id} ${it.huid ? `| HUID: ${it.huid}` : ''}</div>
+                                            ${Number(it.hallmarkCharge || 0) > 0 ? `<div class="text-[11px] text-gray-800">Hallmark Charge: ₹${Number(it.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
+                                            ${it.addonName ? `<div class="text-[11px] text-gray-800">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center font-bold border border-gray-300">${it.purity}</td>
+                                        <td class="py-2.5 px-2 text-center font-bold border border-gray-300">${Number(it.netWt).toFixed(3)}g</td>
+                                        <td class="py-2.5 px-3 text-right border border-gray-300">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
+                                        <td class="py-2.5 px-3 text-right border border-gray-300">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
+                                        <td class="py-2.5 px-3 text-right font-bold border border-gray-300">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pt-6 space-y-4">
+                        <div class="flex justify-end">
+                            <div class="w-80 bg-amber-50/50 p-4 rounded-lg border border-amber-300 space-y-1.5 text-xs">
+                                ${inv.extraAddon > 0 ? `<div class="flex justify-between"><span>Additional Charges:</span><span>₹${inv.extraAddon.toLocaleString('en-IN')}</span></div>` : ''}
+                                ${inv.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Discount:</span><span>- ₹${inv.discount.toLocaleString('en-IN')}</span></div>` : ''}
+                                <div class="flex justify-between font-semibold"><span>Subtotal:</span><span>₹${inv.subtotal.toLocaleString('en-IN')}</span></div>
+                                <div class="flex justify-between text-gray-700"><span>CGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                                <div class="flex justify-between text-gray-700"><span>SGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                                <div class="flex justify-between border-t border-amber-400 pt-2 text-base font-black text-gray-950">
+                                    <span>Grand Total:</span>
+                                    <span>₹${inv.grandTotal.toLocaleString('en-IN')}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-300 pt-2 text-center text-[11px] text-gray-500">
+                            Thank you for shopping with ${branch.name}!
                         </div>
                     </div>
                 </div>
