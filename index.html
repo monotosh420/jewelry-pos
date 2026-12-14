@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +7,6 @@
     <meta name="theme-color" content="#d97706">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link id="pwa-manifest" rel="manifest">
     <title>Jewelry Store Management & POS</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -25,7 +25,7 @@
             background-color: #fdfbf7;
             color: #1f2937;
             -webkit-tap-highlight-color: transparent;
-            padding-bottom: 85px;
+            padding-bottom: 88px;
         }
         .gold-gradient {
             background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
@@ -34,14 +34,11 @@
             background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
             border: 1px solid #fde68a;
         }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
         @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
             body * {
                 visibility: hidden;
             }
@@ -49,13 +46,19 @@
                 visibility: visible;
             }
             #printable-area {
-                position: absolute;
-                left: 0;
-                top: 0;
+                position: static;
                 width: 100%;
+                max-width: 100%;
                 padding: 0;
                 margin: 0;
                 background: white;
+            }
+            .a4-invoice-sheet {
+                width: 100% !important;
+                max-width: none !important;
+                border-width: 1.5px !important;
+                box-shadow: none !important;
+                page-break-inside: avoid;
             }
             .no-print {
                 display: none !important;
@@ -82,14 +85,14 @@
             <p id="confirm-text" class="text-gray-600 text-sm mb-5">Are you sure?</p>
             <div class="flex gap-3">
                 <button type="button" onclick="closeConfirmModal(false)" class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition">Cancel</button>
-                <button type="button" onclick="closeConfirmModal(true)" class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl transition">Yes, Delete</button>
+                <button type="button" onclick="closeConfirmModal(true)" class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl transition">Yes, Confirm</button>
             </div>
         </div>
     </div>
 
     <!-- PRINT MODAL (For Invoice & Barcode Tag) -->
     <div id="print-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="p-3.5 border-b flex items-center justify-between bg-amber-50 no-print">
                 <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2">
                     <i class="fas fa-print text-amber-600"></i> Print Preview
@@ -153,26 +156,26 @@
     <!-- MAIN APP CONTAINER -->
     <div id="app-container" class="hidden max-w-3xl mx-auto">
         <header class="bg-white/95 backdrop-blur-md sticky top-0 z-20 border-b border-amber-200/70 px-4 py-3 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 gold-gradient rounded-xl flex items-center justify-center text-white shadow">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 gold-gradient rounded-xl flex items-center justify-center text-white shadow flex-shrink-0">
                     <i class="fas fa-gem text-lg"></i>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h2 id="shop-header-name" class="font-bold text-gray-900 text-base leading-tight">Branch Store</h2>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 id="shop-header-name" class="font-bold text-gray-900 text-base leading-tight truncate">Branch Store</h2>
                         <select id="top-branch-selector" onchange="switchBranch(this.value)" class="text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 rounded-lg px-2 py-0.5 outline-none">
                         </select>
                     </div>
-                    <div class="flex items-center gap-1.5 text-xs mt-0.5">
+                    <div class="flex items-center gap-1.5 text-xs mt-0.5 flex-wrap">
                         <span id="user-name-display" class="text-gray-600 font-medium">Owner</span>
                         <span id="user-badge" class="px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800">Owner</span>
                         <span id="cloud-sync-badge" class="px-2 py-0.5 rounded-full font-bold bg-gray-100 text-gray-600 text-[10px]">
-                            <i class="fas fa-database mr-0.5"></i> Connecting...
+                            <i class="fas fa-database mr-0.5"></i> Local / Offline
                         </span>
                     </div>
                 </div>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-shrink-0">
                 <button type="button" onclick="logout()" class="p-2.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-xl transition" title="Logout">
                     <i class="fas fa-sign-out-alt text-lg"></i>
                 </button>
@@ -213,7 +216,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm">
                         <div class="flex items-center justify-between text-gray-500 text-xs font-semibold mb-1">
                             <span>Branch Stock</span>
@@ -230,15 +233,14 @@
                         <div id="stat-sales-total" class="text-2xl font-bold text-emerald-700">₹ 0</div>
                         <div id="stat-sales-count" class="text-xs text-gray-500 font-medium mt-0.5">Today Invoices: 0</div>
                         <div id="stat-prev-sales-box" class="owner-only hidden mt-1.5 pt-1.5 border-t border-gray-100 text-[11px] font-bold text-amber-800">
-                            কাল পর্যন্ত মোট: <span id="stat-prev-sales-total">₹ 0</span>
+                            Previous Sales Total: <span id="stat-prev-sales-total">₹ 0</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Purity Breakdown Card -->
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm space-y-2.5">
                     <h4 class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                        <i class="fas fa-layer-group text-amber-600"></i> কেরেট অনুযায়ী স্টক বিবরণ
+                        <i class="fas fa-layer-group text-amber-600"></i> Purity-Wise Stock Breakdown
                     </h4>
                     <div id="dash-purity-breakdown-list" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                 </div>
@@ -251,11 +253,10 @@
                         <i class="fas fa-calculator text-amber-600"></i> Jewelry Price & Weight Calculator
                     </h2>
 
-                    <!-- Search / Barcode Scanner in Calculator -->
                     <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200/80 space-y-2">
-                        <label class="block text-xs font-bold text-amber-950">স্টক থেকে আইটেম খুঁজুন বা বারকোড দিন:</label>
+                        <label class="block text-xs font-bold text-amber-950">Lookup Stock Item or Scan Barcode:</label>
                         <div class="flex gap-2">
-                            <input type="text" id="calc-barcode-input" onkeydown="handleCalcBarcodeScan(event)" oninput="filterCalcDropdown(this.value)" placeholder="Barcode বা আইটেমের নাম লিখুন..." class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-bold">
+                            <input type="text" id="calc-barcode-input" onkeydown="handleCalcBarcodeScan(event)" oninput="filterCalcDropdown(this.value)" placeholder="Barcode or Item Name..." class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-bold">
                             <button type="button" onclick="loadCalcItemByBarcode()" class="px-4 py-2 bg-amber-600 text-white font-bold rounded-xl text-xs shadow">Load</button>
                         </div>
                         <select id="calc-item-select" onchange="if(this.value){ document.getElementById('calc-barcode-input').value = this.value; loadCalcItemByBarcode(); }" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-medium">
@@ -269,35 +270,33 @@
                         </div>
                     </div>
 
-                    <!-- Vori Ana Roti Converter -->
                     <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2">
-                        <div class="text-xs font-bold text-gray-700">ভরি - আনা - রতি - পয়েন্ট থেকে গ্রাম কনভার্টার:</div>
-                        <div class="grid grid-cols-4 gap-2">
+                        <div class="text-xs font-bold text-gray-700">Vori - Ana - Roti - Point to Gram Converter (1 Vori = 11.664g):</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-500">ভরি (Vori)</label>
+                                <label class="block text-[10px] font-bold text-gray-500">Vori</label>
                                 <input type="number" id="in-vori" oninput="convertVoriToGram()" placeholder="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-500">আনা (Ana)</label>
+                                <label class="block text-[10px] font-bold text-gray-500">Ana</label>
                                 <input type="number" id="in-ana" oninput="convertVoriToGram()" placeholder="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-500">রতি (Roti)</label>
+                                <label class="block text-[10px] font-bold text-gray-500">Roti</label>
                                 <input type="number" id="in-roti" oninput="convertVoriToGram()" placeholder="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-500">পয়েন্ট (Pt)</label>
+                                <label class="block text-[10px] font-bold text-gray-500">Point</label>
                                 <input type="number" id="in-point" oninput="convertVoriToGram()" placeholder="0" class="w-full px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">
                             </div>
                         </div>
                     </div>
 
-                    <!-- Main Weight & Purity Inputs -->
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Net Weight (গ্রাম)</label>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Net Weight (Grams)</label>
                             <input type="number" step="0.001" id="calc-grams" oninput="calculateJewelryPrice()" placeholder="0.000" class="w-full px-3 py-2.5 rounded-xl border border-amber-300 text-base font-extrabold text-amber-950 bg-amber-50/30">
-                            <div id="calc-vori-output" class="text-[11px] font-bold text-amber-700 mt-1">0 ভরি 0 আনা 0 রতি 0 পয়েন্ট</div>
+                            <div id="calc-vori-output" class="text-[11px] font-bold text-amber-700 mt-1">0 Vori 0 Ana 0 Roti 0 Point</div>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Purity / Metal</label>
@@ -316,19 +315,18 @@
                         <input type="number" id="calc-custom-silver-rate" oninput="calculateJewelryPrice()" class="w-full px-3 py-2 rounded-xl border text-sm font-bold bg-gray-50">
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label id="calc-making-label" class="block text-xs font-bold text-gray-700 mb-1">Making Charge (₹/g)</label>
+                            <label id="calc-making-label" class="block text-xs font-bold text-gray-700 mb-1">Gold Making Charge (₹/g)</label>
                             <input type="number" id="calc-making-val" oninput="calculateJewelryPrice()" class="w-full px-3 py-2 rounded-xl border text-sm font-bold">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">শাখা / অন্যান্য মূল্য (₹ - No GST)</label>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Addon / Shakha Price (₹ - No GST)</label>
                             <input type="number" id="calc-addon-price" value="0" oninput="calculateJewelryPrice()" class="w-full px-3 py-2 rounded-xl border text-sm font-bold">
                         </div>
                     </div>
                     <input type="hidden" id="calc-addon-name" value="Shakha / Addon">
 
-                    <!-- Price Breakdown Output -->
                     <div class="gold-card p-4 rounded-2xl space-y-2 text-sm">
                         <div class="flex justify-between text-gray-700">
                             <span>Metal Value (<span id="calc-breakdown-wt">0.000g</span>):</span>
@@ -358,14 +356,9 @@
             <section id="view-inventory" class="hidden space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-lg text-gray-900">Branch Stock & Barcode</h2>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="openAuditModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow flex items-center gap-1">
-                            <i class="fas fa-barcode"></i> স্টক মেলান (Audit)
-                        </button>
-                        <button type="button" onclick="toggleAddStockForm()" class="owner-only px-3.5 py-2 gold-gradient text-white font-bold rounded-xl text-xs shadow">
-                            <i class="fas fa-plus mr-1"></i> Add Item
-                        </button>
-                    </div>
+                    <button type="button" onclick="toggleAddStockForm()" class="owner-only px-3.5 py-2 gold-gradient text-white font-bold rounded-xl text-xs shadow">
+                        <i class="fas fa-plus mr-1"></i> Add Item
+                    </button>
                 </div>
 
                 <div class="flex gap-2 bg-white p-2 rounded-xl border border-gray-200">
@@ -377,21 +370,27 @@
                 <div id="add-stock-card" class="owner-only hidden bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-3">
                     <h3 class="font-bold text-sm text-gray-900 border-b pb-2">Add New Jewelry or Miscellaneous Item</h3>
                     <form onsubmit="addStockItem(event)" class="space-y-3">
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Barcode / Item ID</label>
                                 <input type="text" id="item-custom-id" placeholder="Leave empty for auto" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/40">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">HUID Number (6-Digit)</label>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">HUID Number</label>
                                 <input type="text" id="item-huid" maxlength="10" placeholder="e.g. A1B2C3" class="w-full px-3 py-2.5 rounded-xl border text-sm font-mono uppercase bg-amber-50/40">
                             </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Item Name *</label>
-                            <input type="text" id="item-name" required placeholder="e.g. Stone Ring / Pearl" class="w-full px-3 py-2.5 rounded-xl border text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Item Name *</label>
+                                <input type="text" id="item-name" required placeholder="e.g. Gold Ring / Bangle" class="w-full px-3 py-2.5 rounded-xl border text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Size</label>
+                                <input type="text" id="item-size" placeholder="e.g. 16 / 2.4" class="w-full px-3 py-2.5 rounded-xl border text-sm bg-amber-50/40">
+                            </div>
                         </div>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Category / Type</label>
                                 <select id="item-purity" class="w-full px-2 py-2.5 rounded-xl border bg-white text-xs font-semibold">
@@ -400,31 +399,37 @@
                                     <option value="9K">9K Gold</option>
                                     <option value="Silver60">Silver 60</option>
                                     <option value="Silver70">Silver 70</option>
-                                    <option value="FixedPrice">Fixed Price Item (অন্যান্য)</option>
+                                    <option value="FixedPrice">Fixed Price Item</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Weight (g) / Qty</label>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Net Weight (g) *</label>
                                 <input type="number" step="0.001" id="item-net-wt" required placeholder="0.000" class="w-full px-2 py-2.5 rounded-xl border text-xs font-bold">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Fixed Selling Price (₹)</label>
-                                <input type="number" id="item-fixed-price" placeholder="For Fixed Price" class="w-full px-2 py-2.5 rounded-xl border text-xs font-bold bg-amber-50/60" value="0">
+                                <input type="number" id="item-fixed-price" placeholder="0" class="w-full px-2 py-2.5 rounded-xl border text-xs font-bold bg-amber-50/60" value="0">
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Making Charge (₹) <span class="text-[10px] text-amber-700 font-normal">(আলাদা মজুরি)</span></label>
-                                <input type="number" id="item-custom-making" value="0" placeholder="স্বতন্ত্র মজুরি দিন" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/50">
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Making Charge (₹) <span class="text-[10px] text-amber-800 font-normal">(Gold: ₹/g or ₹, Silver: per piece)</span></label>
+                                <input type="number" id="item-custom-making" value="0" placeholder="Silver per-piece making (0 if none)" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/50">
                             </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Hallmark Charge (₹)</label>
+                                <input type="number" id="item-hallmark-charge" value="0" placeholder="0 if not applicable" class="w-full px-3 py-2.5 rounded-xl border text-sm font-bold bg-amber-50/50">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Addon Name</label>
                                 <input type="text" id="item-addon-name" placeholder="Shakha / Pala" class="w-full px-3 py-2.5 rounded-xl border bg-amber-50/50 text-sm">
                             </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Addon Price (₹)</label>
-                            <input type="number" id="item-addon-price" value="0" class="w-full px-3 py-2.5 rounded-xl border bg-amber-50/50 text-sm font-bold">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Addon Price (₹)</label>
+                                <input type="number" id="item-addon-price" value="0" class="w-full px-3 py-2.5 rounded-xl border bg-amber-50/50 text-sm font-bold">
+                            </div>
                         </div>
                         <div class="flex gap-2 pt-2">
                             <button type="submit" name="action_type" value="save" class="flex-1 py-3 bg-gray-800 text-white font-bold rounded-xl shadow text-xs">Save Only</button>
@@ -438,7 +443,15 @@
 
             <!-- 4. POS BILLING -->
             <section id="view-pos" class="hidden space-y-4">
-                <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-4">
+                <div id="pos-access-denied-box" class="hidden bg-red-50 border-2 border-red-300 rounded-3xl p-8 text-center space-y-3 my-8 max-w-md mx-auto shadow-sm">
+                    <div class="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto text-3xl">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-red-900">Access Denied</h3>
+                    <p class="text-sm text-red-700">Your staff account does not have POS billing permission. Contact the store owner to enable billing access.</p>
+                </div>
+
+                <div id="pos-workspace" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-4">
                     <h2 class="font-bold text-lg text-gray-900 flex items-center gap-2">
                         <i class="fas fa-file-invoice-dollar text-amber-600"></i> Create Customer Invoice (POS)
                     </h2>
@@ -455,13 +468,13 @@
                         </select>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2 bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs">
                         <div>
-                            <label class="block font-bold text-amber-950 mb-1">আজকের মেকিং চার্জ (₹ প্রতি গ্রাম)</label>
+                            <label class="block font-bold text-amber-950 mb-1">Gold Making Override (₹/g)</label>
                             <input type="number" id="pos-override-making" oninput="renderPosCart()" class="w-full px-2.5 py-1.5 rounded-lg border font-bold bg-white" placeholder="Auto">
                         </div>
                         <div>
-                            <label class="block font-bold text-amber-950 mb-1">অতিরিক্ত খরচ/ছাঁকা (₹)</label>
+                            <label class="block font-bold text-amber-950 mb-1">Additional Charges (₹)</label>
                             <input type="number" id="pos-override-addon" oninput="renderPosCart()" class="w-full px-2.5 py-1.5 rounded-lg border font-bold bg-white" value="0" placeholder="0">
                         </div>
                     </div>
@@ -503,7 +516,7 @@
             <section id="view-history" class="hidden space-y-4">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <h2 class="font-bold text-lg text-gray-900">Branch Sales History</h2>
-                    <div class="flex items-center gap-1.5 text-xs">
+                    <div class="flex items-center gap-1.5 text-xs flex-wrap">
                         <input type="date" id="history-from-date" onchange="renderSalesHistory()" class="px-2 py-1.5 border rounded-lg text-xs font-medium bg-white">
                         <span class="text-gray-400">to</span>
                         <input type="date" id="history-to-date" onchange="renderSalesHistory()" class="px-2 py-1.5 border rounded-lg text-xs font-medium bg-white">
@@ -519,20 +532,18 @@
                     <h3 class="font-bold text-base text-gray-900 flex items-center gap-2">
                         <i class="fas fa-store text-amber-600"></i> Multi-Branch & Shop Settings
                     </h3>
-                    
+
                     <div class="space-y-3 bg-amber-50/50 p-3 rounded-xl border border-amber-200">
-                        <h4 class="font-bold text-xs text-amber-950">Update Daily Metal Rates & Making Charges (₹ per Gram)</h4>
+                        <h4 class="font-bold text-xs text-amber-950">Update Daily Metal Rates & Making Charge</h4>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             <div><label class="block text-[11px] font-bold text-gray-700">22K Gold (10g)</label><input type="number" id="rate-set-22k" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold"></div>
                             <div><label class="block text-[11px] font-bold text-gray-700">18K Gold (10g)</label><input type="number" id="rate-set-18k" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold"></div>
                             <div><label class="block text-[11px] font-bold text-gray-700">9K Gold (10g)</label><input type="number" id="rate-set-9k" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold"></div>
                             <div><label class="block text-[11px] font-bold text-gray-700">Silver 60 (10g)</label><input type="number" id="rate-set-silver60" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold"></div>
                             <div><label class="block text-[11px] font-bold text-gray-700">Silver 70 (10g)</label><input type="number" id="rate-set-silver70" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold"></div>
-                            <div><label class="block text-[11px] font-bold text-gray-700">22K Making (₹/g)</label><input type="number" id="rate-set-making" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold text-amber-800"></div>
-                            <div><label class="block text-[11px] font-bold text-gray-700">18K Making (₹/g)</label><input type="number" id="rate-set-making18k" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold text-amber-800"></div>
-                            <div><label class="block text-[11px] font-bold text-gray-700">9K Making (₹/g)</label><input type="number" id="rate-set-making9k" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold text-amber-800"></div>
+                            <div class="col-span-2 sm:col-span-1"><label class="block text-[11px] font-bold text-gray-700">Gold Making (₹/g)</label><input type="number" step="0.01" id="rate-set-making" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-white font-bold text-amber-800"></div>
                         </div>
-                        <button type="button" onclick="saveDailyRates()" class="w-full py-2 bg-amber-600 text-white font-bold rounded-xl text-xs shadow">Save Rates & Making Charges</button>
+                        <button type="button" onclick="saveDailyRates()" class="w-full py-2 bg-amber-600 text-white font-bold rounded-xl text-xs shadow">Save Rates & Making Charge</button>
                     </div>
 
                     <div class="space-y-3 bg-amber-50/50 p-3 rounded-xl border border-amber-200">
@@ -561,20 +572,20 @@
                             <label class="block text-xs font-bold text-gray-700 mb-1">GST Number (GSTIN)</label>
                             <input type="text" id="set-branch-gst" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-mono uppercase">
                         </div>
-                        <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <div class="bg-white p-2.5 rounded-xl border border-amber-200">
-                                <label class="block text-[11px] font-bold text-gray-700 mb-1">Left Logo (বামের লোগো)</label>
+                                <label class="block text-[11px] font-bold text-gray-700 mb-1">Left Logo</label>
                                 <input type="file" accept="image/*" onchange="handleBranchLogoUpload(event, 'leftLogo')" class="w-full text-[11px]">
                                 <div class="flex items-center justify-between mt-1.5">
-                                    <img id="preview-left-logo" src="" class="h-10 w-10 object-contain rounded border hidden">
+                                    <img id="preview-left-logo" src="" alt="Left Logo" class="h-10 w-10 object-contain rounded border hidden">
                                     <button type="button" onclick="clearBranchLogo('leftLogo')" class="text-[10px] text-red-600 font-bold">Remove</button>
                                 </div>
                             </div>
                             <div class="bg-white p-2.5 rounded-xl border border-amber-200">
-                                <label class="block text-[11px] font-bold text-gray-700 mb-1">Right Logo (ডানের লোগো)</label>
+                                <label class="block text-[11px] font-bold text-gray-700 mb-1">Right Logo</label>
                                 <input type="file" accept="image/*" onchange="handleBranchLogoUpload(event, 'rightLogo')" class="w-full text-[11px]">
                                 <div class="flex items-center justify-between mt-1.5">
-                                    <img id="preview-right-logo" src="" class="h-10 w-10 object-contain rounded border hidden">
+                                    <img id="preview-right-logo" src="" alt="Right Logo" class="h-10 w-10 object-contain rounded border hidden">
                                     <button type="button" onclick="clearBranchLogo('rightLogo')" class="text-[10px] text-red-600 font-bold">Remove</button>
                                 </div>
                             </div>
@@ -583,28 +594,19 @@
                     </div>
 
                     <div class="space-y-3 bg-blue-50/50 p-3 rounded-xl border border-blue-200">
-                        <h4 class="font-bold text-xs text-blue-950">Manage Staff & Permissions</h4>
+                        <h4 class="font-bold text-xs text-blue-950">Manage Staff & Billing Permission</h4>
                         <form onsubmit="addStaffToBranch(event)" class="space-y-2">
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input type="text" id="new-staff-id" required placeholder="Staff ID (e.g. staff2)" class="w-full px-3 py-2 rounded-xl border text-xs bg-white">
                                 <input type="text" id="new-staff-pin" required placeholder="Password / PIN" class="w-full px-3 py-2 rounded-xl border text-xs bg-white">
                             </div>
                             <input type="text" id="new-staff-name" required placeholder="Staff Full Name" class="w-full px-3 py-2 rounded-xl border text-xs bg-white">
-                            <div class="grid grid-cols-2 gap-2">
-                                <div class="bg-white p-2.5 rounded-xl border border-blue-300 flex items-center justify-between shadow-sm">
-                                    <div>
-                                        <span class="text-xs font-extrabold text-blue-950 block">POS Billing</span>
-                                        <span class="text-[10px] text-gray-500 block">বিল করার অনুমতি</span>
-                                    </div>
-                                    <input type="checkbox" id="new-staff-can-bill" checked class="w-5 h-5 accent-amber-600 rounded cursor-pointer">
+                            <div class="bg-white p-3 rounded-xl border border-blue-300 flex items-center justify-between shadow-sm">
+                                <div>
+                                    <span class="text-xs font-extrabold text-blue-950 block">POS Billing Permission</span>
+                                    <span class="text-[10px] text-gray-500 block">Allow this staff member to create POS bills</span>
                                 </div>
-                                <div class="bg-white p-2.5 rounded-xl border border-emerald-300 flex items-center justify-between shadow-sm">
-                                    <div>
-                                        <span class="text-xs font-extrabold text-emerald-950 block">Stock Audit</span>
-                                        <span class="text-[10px] text-gray-500 block">স্টক মেলানোর অনুমতি</span>
-                                    </div>
-                                    <input type="checkbox" id="new-staff-can-audit" class="w-5 h-5 accent-emerald-600 rounded cursor-pointer">
-                                </div>
+                                <input type="checkbox" id="new-staff-can-bill" checked class="w-6 h-6 accent-amber-600 rounded cursor-pointer">
                             </div>
                             <button type="submit" class="w-full py-2.5 bg-blue-600 text-white font-bold rounded-xl text-xs shadow">+ Add Staff to Branch</button>
                         </form>
@@ -614,7 +616,7 @@
                     <div class="space-y-3 bg-emerald-50/50 p-3 rounded-xl border border-emerald-200">
                         <h4 class="font-bold text-xs text-emerald-950">Create New Branch Store</h4>
                         <form onsubmit="addNewBranch(event)" class="space-y-2">
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input type="text" id="new-branch-id" required placeholder="Branch ID (e.g. b2)" class="w-full px-3 py-2 rounded-xl border text-xs bg-white">
                                 <input type="text" id="new-branch-name" required placeholder="Branch Name" class="w-full px-3 py-2 rounded-xl border text-xs bg-white">
                             </div>
@@ -639,11 +641,11 @@
 
                     <div class="space-y-3 bg-orange-50/70 p-3 rounded-xl border border-orange-200">
                         <h4 class="font-bold text-xs text-orange-950 flex items-center gap-1.5">
-                            <i class="fas fa-fire text-orange-600"></i> Firebase Online Cloud Sync (jewellery-6de28)
+                            <i class="fas fa-fire text-orange-600"></i> Firebase Realtime Database Sync
                         </h4>
                         <div class="space-y-2">
                             <input type="text" id="fb-api-key" placeholder="Firebase API Key" class="w-full px-3 py-2 rounded-xl border text-xs bg-white font-mono">
-                            <input type="text" id="fb-db-url" placeholder="Database URL" class="w-full px-3 py-2 rounded-xl border text-xs bg-white font-mono">
+                            <input type="text" id="fb-db-url" placeholder="Database URL (https://...firebaseio.com)" class="w-full px-3 py-2 rounded-xl border text-xs bg-white font-mono">
                             <input type="text" id="fb-project-id" placeholder="Project ID" class="w-full px-3 py-2 rounded-xl border text-xs bg-white font-mono">
                         </div>
                         <div class="grid grid-cols-2 gap-2">
@@ -651,7 +653,7 @@
                                 <i class="fas fa-cloud-upload-alt mr-1"></i> Connect Online
                             </button>
                             <button type="button" onclick="disconnectFirebase()" class="py-2 bg-white border border-orange-300 text-orange-900 font-bold rounded-xl text-xs">
-                                Reset Default
+                                Disable Cloud
                             </button>
                         </div>
                     </div>
@@ -659,7 +661,7 @@
                     <div class="space-y-3 bg-red-50/50 p-3 rounded-xl border border-red-200">
                         <h4 class="font-bold text-xs text-red-950">Change Owner (Admin) Password</h4>
                         <form onsubmit="changeOwnerPassword(event)" class="space-y-2">
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div>
                                     <label class="block text-[11px] font-bold text-gray-700 mb-0.5">Admin Username</label>
                                     <input type="text" id="set-owner-id" required class="w-full px-3 py-2 rounded-xl border text-xs bg-white font-bold">
@@ -685,7 +687,7 @@
                 </button>
                 <button type="button" onclick="navigateTo('calculator')" class="flex flex-col items-center p-1.5 text-amber-800 hover:text-amber-900 transition">
                     <div class="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center shadow-sm border border-amber-300">
-                        <i class="fas fa-calculator text-2xl text-amber-600"></i>
+                        <i class="fas fa-calculator text-xl text-amber-600"></i>
                     </div>
                     <span class="text-[11px] font-extrabold mt-0.5">Calc</span>
                 </button>
@@ -711,101 +713,68 @@
         </nav>
     </div>
 
-    <!-- STOCK AUDIT / VERIFICATION MODAL -->
-    <div id="audit-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="p-4 border-b bg-emerald-50 flex items-center justify-between">
-                <div>
-                    <h3 class="font-bold text-emerald-950 text-base flex items-center gap-2">
-                        <i class="fas fa-clipboard-check text-emerald-600"></i> স্টক মেলানো (Stock Audit & Verification)
-                    </h3>
-                    <p class="text-xs text-emerald-800 mt-0.5">দোকানের বেচাকেনা বা স্টক ডিলিট না করেই বারকোড স্ক্যান করে মাল মিলিয়ে নিন</p>
-                </div>
-                <button type="button" onclick="closeAuditModal()" class="p-2 text-gray-500 hover:text-gray-800 rounded-lg">
-                    <i class="fas fa-times text-xl"></i>
-                </button>
-            </div>
-            
-            <div class="p-4 bg-gray-50 border-b grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div class="bg-white p-2.5 rounded-xl border shadow-sm">
-                    <div class="text-gray-500 font-semibold">Total Stock</div>
-                    <div id="audit-stat-total" class="text-base font-black text-gray-900">0 pcs</div>
-                </div>
-                <div class="bg-white p-2.5 rounded-xl border shadow-sm">
-                    <div class="text-emerald-700 font-semibold">Matched (মিলেছে)</div>
-                    <div id="audit-stat-matched" class="text-base font-black text-emerald-700">0 pcs</div>
-                </div>
-                <div class="bg-white p-2.5 rounded-xl border shadow-sm">
-                    <div class="text-red-600 font-semibold">Missing (বাকি)</div>
-                    <div id="audit-stat-missing" class="text-base font-black text-red-600">0 pcs</div>
-                </div>
-                <div class="bg-white p-2.5 rounded-xl border shadow-sm flex flex-col justify-center">
-                    <button type="button" onclick="resetAudit()" class="py-1 px-2 bg-red-100 hover:bg-red-200 text-red-700 font-bold rounded-lg text-xs transition">
-                        <i class="fas fa-redo mr-1"></i> Reset Audit
-                    </button>
-                </div>
-            </div>
-
-            <div class="p-4 bg-white border-b space-y-2">
-                <label class="block text-xs font-bold text-gray-700">বারকোড স্ক্যান করুন বা আইডি লিখুন:</label>
-                <div class="flex gap-2">
-                    <input type="text" id="audit-input" onkeydown="handleAuditScan(event)" placeholder="Scan Barcode / Item ID here..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-emerald-400 bg-emerald-50/30 text-sm font-bold">
-                    <button type="button" onclick="processAuditScan()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow">Verify</button>
-                </div>
-            </div>
-
-            <div class="flex gap-2 bg-gray-100 p-2 border-b text-xs font-bold">
-                <button type="button" onclick="switchAuditTab('matched')" id="audit-tab-matched" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white transition">মিলেছে (Matched)</button>
-                <button type="button" onclick="switchAuditTab('missing')" id="audit-tab-missing" class="flex-1 py-2 rounded-lg text-gray-700 bg-white transition">বাকি আছে (Missing)</button>
-            </div>
-
-            <div class="p-4 overflow-y-auto flex-1 space-y-2 bg-gray-50" id="audit-item-list-container">
-                <!-- Dynamic Items -->
-            </div>
-
-            <div class="p-3 border-t bg-white flex justify-between items-center">
-                <button type="button" onclick="printMissingAuditList()" class="py-2 px-3 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl text-xs shadow flex items-center gap-1.5">
-                    <i class="fas fa-print"></i> প্রিন্ট মিসিং লিস্ট
-                </button>
-                <button type="button" onclick="closeAuditModal()" class="py-2 px-5 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-xl text-xs">Close</button>
-            </div>
-        </div>
-    </div>
-
     <script>
-        const STORAGE_KEY = 'jewelry_pos_multibranch_v3';
+        const STORAGE_KEY = 'jewelry_pos_multibranch_v4';
+        const SESSION_KEY = 'jewelry_session_v3';
+        const FB_CONFIG_KEY = 'jewelry_pos_firebase_cfg_v2';
+        const FB_DISABLED_KEY = 'jewelry_pos_firebase_disabled_v2';
 
-        let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-            owner: { id: 'admin', pin: '1234' },
-            activeBranchId: 'main',
-            branches: {
-                main: {
-                    name: 'Main Showroom',
-                    address: 'Gold Market, Main Road',
-                    phone: '+91 9876543210',
-                    email: '',
-                    gstNumber: '',
-                    staffList: [{ id: 'staff1', pin: '1111', name: 'Staff 1', canBill: true }],
-                    rates: { '22K': 72000, '18K': 58900, '9K': 29500, 'Silver60': 600, 'Silver70': 700, 'making': 450, 'making18k': 400, 'making9k': 350, 'makingFlat': 0 },
-                    leftLogo: '', rightLogo: '',
-                    auditScans: [],
-                    inventory: [
-                        { id: 'GLD-1001', name: '22K Gold Ring', purity: '22K', netWt: 3.500, size: '16', customMaking: 0, addonName: '', addonPrice: 0, status: 'available' },
-                        { id: 'GLD-1002', name: 'Shakha Badhano', purity: '22K', netWt: 4.250, size: '2.4', customMaking: 0, addonName: 'Shakha Pair', addonPrice: 1200, status: 'available' }
-                    ],
-                    sales: []
+        function createDefaultAppData() {
+            return {
+                owner: { id: 'admin', pin: '1234' },
+                activeBranchId: 'main',
+                branches: {
+                    main: {
+                        name: 'Main Showroom',
+                        address: 'Gold Market, Main Road',
+                        phone: '+91 9876543210',
+                        email: '',
+                        gstNumber: '',
+                        invoiceSequence: 0,
+                        staffList: [{ id: 'staff1', pin: '1111', name: 'Staff 1', canBill: true }],
+                        rates: { '22K': 72000, '18K': 58900, '9K': 29500, 'Silver60': 600, 'Silver70': 700, 'making': 450, 'makingFlat': 0 },
+                        leftLogo: '',
+                        rightLogo: '',
+                        inventory: [
+                            { id: 'GLD-1001', huid: '', name: '22K Gold Ring', size: '16', purity: '22K', netWt: 3.500, fixedPrice: 0, customMaking: 0, hallmarkCharge: 0, addonName: '', addonPrice: 0, status: 'available' },
+                            { id: 'GLD-1002', huid: '', name: 'Shakha Badhano', size: '2.4', purity: '22K', netWt: 4.250, fixedPrice: 0, customMaking: 0, hallmarkCharge: 0, addonName: 'Shakha Pair', addonPrice: 1200, status: 'available' }
+                        ],
+                        sales: []
+                    }
                 }
-            }
-        };
+            };
+        }
 
-        let currentUser = JSON.parse(localStorage.getItem('jewelry_session_v2')) || null;
+        function loadInitialAppData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createDefaultAppData();
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.branches && Object.keys(parsed.branches).length > 0) {
+                    return parsed;
+                }
+            } catch (err) {
+                console.error('Failed to load saved data:', err);
+            }
+            return createDefaultAppData();
+        }
+
+        let appData = loadInitialAppData();
+        let currentUser = (() => {
+            try {
+                return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+            } catch (e) {
+                return null;
+            }
+        })();
+
         let selectedLoginRole = 'owner';
         let posCart = [];
         let invFilter = 'all';
-        let auditTab = 'matched';
         let confirmCallback = null;
+        let fbDbRef = null;
+        let isApplyingRemoteUpdate = false;
 
-        // --- TOAST & MODAL HELPERS ---
         function showToast(msg, isError = false) {
             const box = document.getElementById('toast-box');
             const text = document.getElementById('toast-msg');
@@ -829,7 +798,9 @@
         function closeConfirmModal(confirmed) {
             document.getElementById('confirm-modal').classList.add('hidden');
             document.getElementById('confirm-modal').classList.remove('flex');
-            if (confirmed && typeof confirmCallback === 'function') confirmCallback();
+            if (confirmed && typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
             confirmCallback = null;
         }
 
@@ -839,7 +810,9 @@
         }
 
         function getActiveBranch() {
-            if (!appData.branches[appData.activeBranchId]) appData.activeBranchId = Object.keys(appData.branches)[0];
+            if (!appData.branches || !appData.branches[appData.activeBranchId]) {
+                appData.activeBranchId = Object.keys(appData.branches)[0];
+            }
             return appData.branches[appData.activeBranchId];
         }
 
@@ -849,7 +822,7 @@
             sel.innerHTML = Object.keys(appData.branches).map(id =>
                 `<option value="${id}" ${id === appData.activeBranchId ? 'selected' : ''}>${appData.branches[id].name}</option>`
             ).join('');
-            sel.disabled = (currentUser && currentUser.role === 'staff');
+            sel.disabled = Boolean(currentUser && currentUser.role === 'staff');
         }
 
         function switchBranch(branchId) {
@@ -872,24 +845,13 @@
             syncToFirebase();
         }
 
-        // --- FIREBASE REALTIME CLOUD SYNC ---
-        const FB_CONFIG_KEY = 'jewelry_pos_firebase_cfg_v1';
-        const DEFAULT_FB_CONFIG = {
-            apiKey: "AIzaSyDu8qy-CZgIG85qhFFcIZ135TecXQ2Aux8",
-            authDomain: "jewellery-6de28.firebaseapp.com",
-            databaseURL: "https://jewellery-6de28-default-rtdb.firebaseio.com",
-            projectId: "jewellery-6de28",
-            storageBucket: "jewellery-6de28.firebasestorage.app",
-            messagingSenderId: "66516103504",
-            appId: "1:66516103504:web:5b4d637abcd316721cbc55"
-        };
-        let fbDbRef = null;
-        let isApplyingRemoteUpdate = false;
-
-        function getEffectiveFbConfig() {
-            const saved = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
-            if (saved && saved.databaseURL) return saved;
-            return DEFAULT_FB_CONFIG;
+        function getSavedFbConfig() {
+            if (localStorage.getItem(FB_DISABLED_KEY) === '1') return null;
+            try {
+                return JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
+            } catch (e) {
+                return null;
+            }
         }
 
         function updateSyncBadge(status) {
@@ -903,12 +865,12 @@
                 badge.innerHTML = '<i class="fas fa-sync fa-spin mr-0.5"></i> Syncing...';
             } else {
                 badge.className = 'px-2 py-0.5 rounded-full font-bold bg-gray-100 text-gray-600 text-[10px]';
-                badge.innerHTML = '<i class="fas fa-database mr-0.5"></i> Offline';
+                badge.innerHTML = '<i class="fas fa-database mr-0.5"></i> Local / Offline';
             }
         }
 
         function initFirebaseCloud() {
-            const savedCfg = getEffectiveFbConfig();
+            const savedCfg = getSavedFbConfig();
             if (!savedCfg || !savedCfg.databaseURL || typeof firebase === 'undefined') {
                 updateSyncBadge('offline');
                 return;
@@ -918,7 +880,7 @@
                 if (!firebase.apps.length) {
                     firebase.initializeApp({
                         apiKey: savedCfg.apiKey,
-                        authDomain: savedCfg.authDomain || `${savedCfg.projectId}.firebaseapp.com`,
+                        authDomain: savedCfg.authDomain || (savedCfg.projectId ? `${savedCfg.projectId}.firebaseapp.com` : undefined),
                         databaseURL: savedCfg.databaseURL,
                         projectId: savedCfg.projectId
                     });
@@ -934,25 +896,25 @@
                         updateDashboard();
                         if (!document.getElementById('view-inventory').classList.contains('hidden')) renderInventory();
                         if (!document.getElementById('view-history').classList.contains('hidden')) renderSalesHistory();
-                        if (!document.getElementById('view-settings').classList.contains('hidden')) loadSettingsView();
                         isApplyingRemoteUpdate = false;
                     } else if (!remoteData) {
                         fbDbRef.set(appData);
                     }
                     updateSyncBadge('connected');
-                }, (err) => {
-                    console.error('Firebase read error:', err);
+                }, () => {
                     updateSyncBadge('offline');
                 });
             } catch (e) {
-                console.error('Firebase init error:', e);
+                console.error('Firebase initialization failed:', e);
                 updateSyncBadge('offline');
             }
         }
 
         function syncToFirebase() {
             if (fbDbRef && !isApplyingRemoteUpdate) {
-                fbDbRef.set(appData).then(() => updateSyncBadge('connected')).catch(() => updateSyncBadge('offline'));
+                fbDbRef.set(appData)
+                    .then(() => updateSyncBadge('connected'))
+                    .catch(() => updateSyncBadge('offline'));
             }
         }
 
@@ -960,19 +922,20 @@
             const apiKey = document.getElementById('fb-api-key').value.trim();
             const databaseURL = document.getElementById('fb-db-url').value.trim();
             const projectId = document.getElementById('fb-project-id').value.trim();
-            if (!databaseURL) return showToast('Database URL দিন', true);
+            if (!databaseURL) return showToast('Please enter a Firebase Database URL', true);
+            localStorage.removeItem(FB_DISABLED_KEY);
             localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ apiKey, databaseURL, projectId }));
-            showToast('Firebase কনফিগারেশন সেভ হয়েছে! রিলোড হচ্ছে...');
-            setTimeout(() => location.reload(), 800);
+            showToast('Firebase configuration saved! Reloading...');
+            setTimeout(() => location.reload(), 700);
         }
 
         function disconnectFirebase() {
-            localStorage.removeItem(FB_CONFIG_KEY);
-            showToast('ডিফল্ট Firebase কনফিগারেশনে রিসেট করা হয়েছে।');
-            setTimeout(() => location.reload(), 600);
+            localStorage.setItem(FB_DISABLED_KEY, '1');
+            fbDbRef = null;
+            updateSyncBadge('offline');
+            showToast('Cloud sync disabled. Using local storage.');
         }
 
-        // --- LOGIN & AUTH ---
         function switchLoginRole(role) {
             selectedLoginRole = role;
             const tabOwner = document.getElementById('tab-owner');
@@ -1003,8 +966,8 @@
 
             if (selectedLoginRole === 'owner') {
                 if (id === appData.owner.id && pin === appData.owner.pin) {
-                    currentUser = { role: 'owner', id: id, name: 'Owner' };
-                    localStorage.setItem('jewelry_session_v2', JSON.stringify(currentUser));
+                    currentUser = { role: 'owner', id, name: 'Owner' };
+                    localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
                     enterApp();
                     showToast('Welcome Owner!');
                 } else {
@@ -1023,15 +986,14 @@
                 }
                 if (foundStaff) {
                     appData.activeBranchId = foundBranchId;
-                    currentUser = { 
-                        role: 'staff', 
-                        id: foundStaff.id, 
-                        name: foundStaff.name, 
-                        branchId: foundBranchId, 
-                        canBill: foundStaff.canBill !== false,
-                        canAudit: foundStaff.canAudit === true
+                    currentUser = {
+                        role: 'staff',
+                        id: foundStaff.id,
+                        name: foundStaff.name,
+                        branchId: foundBranchId,
+                        canBill: foundStaff.canBill !== false
                     };
-                    localStorage.setItem('jewelry_session_v2', JSON.stringify(currentUser));
+                    localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
                     enterApp();
                     showToast(`Welcome ${foundStaff.name}!`);
                 } else {
@@ -1058,7 +1020,8 @@
 
         function logout() {
             currentUser = null;
-            localStorage.removeItem('jewelry_session_v2');
+            posCart = [];
+            localStorage.removeItem(SESSION_KEY);
             document.getElementById('app-container').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
             showToast('Logged out');
@@ -1081,10 +1044,9 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // --- DASHBOARD ---
-        function gramsToVoriText(grams) {
+        function gramsToTraditionalText(grams) {
             const g = Number(grams || 0);
-            if (g <= 0) return '0 ভরি 0 আনা 0 রতি 0 পয়েন্ট';
+            if (g <= 0) return '0 Vori 0 Ana 0 Roti 0 Point';
             const totalPoints = Math.round((g / 11.664) * 960);
             const vori = Math.floor(totalPoints / 960);
             const remVori = totalPoints % 960;
@@ -1092,7 +1054,7 @@
             const remAna = remVori % 60;
             const roti = Math.floor(remAna / 10);
             const point = remAna % 10;
-            return `${vori} ভরি ${ana} আনা ${roti} রতি ${point} পয়েন্ট`;
+            return `${vori} Vori ${ana} Ana ${roti} Roti ${point} Point`;
         }
 
         function updateDashboard() {
@@ -1121,19 +1083,17 @@
             });
 
             const breakdownEl = document.getElementById('dash-purity-breakdown-list');
-            if (breakdownEl) {
-                const keys = Object.keys(purityMap);
-                if (!keys.length) {
-                    breakdownEl.innerHTML = `<div class="col-span-full text-xs text-gray-400 text-center py-2">কোনো স্টক নেই</div>`;
-                } else {
-                    breakdownEl.innerHTML = keys.map(p => `
-                        <div class="bg-amber-50/60 p-2.5 rounded-xl border border-amber-200/70">
-                            <div class="text-[11px] font-extrabold text-amber-900">${p}</div>
-                            <div class="text-xs font-bold text-gray-800 mt-0.5">${purityMap[p].count} পিস</div>
-                            <div class="text-[11px] text-gray-600 font-medium">${purityMap[p].weight.toFixed(3)} গ্রাম</div>
-                        </div>
-                    `).join('');
-                }
+            const keys = Object.keys(purityMap);
+            if (!keys.length) {
+                breakdownEl.innerHTML = `<div class="col-span-full text-xs text-gray-400 text-center py-2">No stock available</div>`;
+            } else {
+                breakdownEl.innerHTML = keys.map(p => `
+                    <div class="bg-amber-50/60 p-2.5 rounded-xl border border-amber-200/70">
+                        <div class="text-[11px] font-extrabold text-amber-900">${p}</div>
+                        <div class="text-xs font-bold text-gray-800 mt-0.5">${purityMap[p].count} pcs</div>
+                        <div class="text-[11px] text-gray-600 font-medium">${purityMap[p].weight.toFixed(3)} g</div>
+                    </div>
+                `).join('');
             }
 
             const sales = branch.sales || [];
@@ -1144,191 +1104,17 @@
             const todaySalesTotal = todaySalesList.reduce((s, inv) => s + Number(inv.grandTotal || 0), 0);
             const prevSalesTotal = prevSalesList.reduce((s, inv) => s + Number(inv.grandTotal || 0), 0);
 
-            document.getElementById('stat-sales-title').textContent = "Today's Sales (আজকের বিক্রি)";
+            document.getElementById('stat-sales-title').textContent = "Today's Sales";
             document.getElementById('stat-sales-total').textContent = `₹ ${Math.round(todaySalesTotal).toLocaleString('en-IN')}`;
             document.getElementById('stat-sales-count').textContent = `Today Invoices: ${todaySalesList.length}`;
-            
+
             const prevBox = document.getElementById('stat-prev-sales-box');
-            if (prevBox) {
-                if (currentUser && currentUser.role === 'owner') {
-                    prevBox.classList.remove('hidden');
-                    document.getElementById('stat-prev-sales-total').textContent = `₹ ${Math.round(prevSalesTotal).toLocaleString('en-IN')} (${prevSalesList.length} বিল)`;
-                } else {
-                    prevBox.classList.add('hidden');
-                }
-            }
-        }
-
-        // --- STOCK AUDIT FUNCTIONS ---
-        function canUserAudit() {
-            if (!currentUser) return false;
-            if (currentUser.role === 'owner') return true;
-            const branch = getActiveBranch();
-            const st = (branch.staffList || []).find(s => s.id === currentUser.id);
-            return st ? (st.canAudit === true) : (currentUser.canAudit === true);
-        }
-
-        function openAuditModal() {
-            if (!canUserAudit()) {
-                return showToast('আপনার স্টক মেলানোর অনুমতি নেই! ওনারের কাছ থেকে অনুমতি নিন।', true);
-            }
-            document.getElementById('audit-modal').classList.remove('hidden');
-            document.getElementById('audit-modal').classList.add('flex');
-            renderAuditData();
-            setTimeout(() => document.getElementById('audit-input').focus(), 100);
-        }
-
-        function closeAuditModal() {
-            document.getElementById('audit-modal').classList.add('hidden');
-            document.getElementById('audit-modal').classList.remove('flex');
-        }
-
-        function switchAuditTab(tab) {
-            auditTab = tab;
-            document.getElementById('audit-tab-matched').className = tab === 'matched' ? 'flex-1 py-2 rounded-lg bg-emerald-600 text-white transition' : 'flex-1 py-2 rounded-lg text-gray-700 bg-white transition';
-            document.getElementById('audit-tab-missing').className = tab === 'missing' ? 'flex-1 py-2 rounded-lg bg-red-600 text-white transition' : 'flex-1 py-2 rounded-lg text-gray-700 bg-white transition';
-            renderAuditData();
-        }
-
-        function handleAuditScan(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                processAuditScan();
-            }
-        }
-
-        function processAuditScan() {
-            const input = document.getElementById('audit-input');
-            const code = input.value.trim().toLowerCase();
-            if (!code) return;
-
-            const branch = getActiveBranch();
-            const item = (branch.inventory || []).find(i => i.status === 'available' && (i.id.toLowerCase() === code || i.name.toLowerCase().includes(code)));
-            
-            if (!item) {
-                showToast('Item not found in available stock!', true);
-                input.value = '';
-                return;
-            }
-
-            branch.auditScans = branch.auditScans || [];
-            if (!branch.auditScans.includes(item.id)) {
-                branch.auditScans.push(item.id);
-                saveData();
-                showToast(`Matched: ${item.name}`);
+            if (currentUser && currentUser.role === 'owner') {
+                prevBox.classList.remove('hidden');
+                document.getElementById('stat-prev-sales-total').textContent = `₹ ${Math.round(prevSalesTotal).toLocaleString('en-IN')} (${prevSalesList.length} bills)`;
             } else {
-                showToast('Already scanned!');
+                prevBox.classList.add('hidden');
             }
-
-            input.value = '';
-            renderAuditData();
-        }
-
-        function resetAudit() {
-            openConfirmModal('রিসেট করলে সমস্ত অডিট স্ক্যান মুছে যাবে। আপনি কি নিশ্চিত?', () => {
-                const branch = getActiveBranch();
-                branch.auditScans = [];
-                saveData();
-                renderAuditData();
-                showToast('অডিট রিসেট করা হয়েছে');
-            });
-        }
-
-        function renderAuditData() {
-            const branch = getActiveBranch();
-            const avail = (branch.inventory || []).filter(i => i.status === 'available');
-            const scans = branch.auditScans || [];
-
-            const matchedItems = avail.filter(i => scans.includes(i.id));
-            const missingItems = avail.filter(i => !scans.includes(i.id));
-
-            document.getElementById('audit-stat-total').textContent = `${avail.length} pcs`;
-            document.getElementById('audit-stat-matched').textContent = `${matchedItems.length} pcs`;
-            document.getElementById('audit-stat-missing').textContent = `${missingItems.length} pcs`;
-
-            const container = document.getElementById('audit-item-list-container');
-            const targetList = auditTab === 'matched' ? matchedItems : missingItems;
-
-            if (!targetList.length) {
-                container.innerHTML = `<div class="bg-white p-6 rounded-xl text-center text-xs text-gray-400 border">কোনো আইটেম নেই</div>`;
-                return;
-            }
-
-            container.innerHTML = targetList.map(item => `
-                <div class="bg-white p-3 rounded-xl border flex items-center justify-between text-xs shadow-sm">
-                    <div>
-                        <div class="font-bold text-gray-900">${item.name} <span class="font-mono text-amber-800">(${item.id})</span></div>
-                        <div class="text-gray-500">Purity: <b>${item.purity}</b> | Wt: <b>${Number(item.netWt).toFixed(3)}g</b></div>
-                    </div>
-                    <div>
-                        ${auditTab === 'matched' ? 
-                            `<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-lg text-[10px]">Verified</span>` :
-                            `<button type="button" onclick="manualVerifyAudit('${item.id}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-lg text-[10px]">Mark Found</button>`
-                        }
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function manualVerifyAudit(id) {
-            const branch = getActiveBranch();
-            branch.auditScans = branch.auditScans || [];
-            if (!branch.auditScans.includes(id)) {
-                branch.auditScans.push(id);
-                saveData();
-                renderAuditData();
-                showToast('আইটেমটি মিলে গেছে হিসেবে যুক্ত হলো');
-            }
-        }
-
-        function printMissingAuditList() {
-            const branch = getActiveBranch();
-            const avail = (branch.inventory || []).filter(i => i.status === 'available');
-            const scans = branch.auditScans || [];
-            const missingItems = avail.filter(i => !scans.includes(i.id));
-
-            if (!missingItems.length) return showToast('কোনো মিসিং আইটেম নেই!', true);
-
-            const totalMissingWt = missingItems.reduce((s, i) => s + Number(i.netWt || 0), 0);
-
-            const area = document.getElementById('printable-area');
-            area.innerHTML = `
-                <div class="bg-white p-6 text-gray-900 space-y-4 font-sans max-w-[210mm] mx-auto text-xs">
-                    <div class="text-center border-b pb-3">
-                        <h2 class="text-xl font-black uppercase text-amber-950">${branch.name}</h2>
-                        <div class="text-sm font-bold text-red-700 mt-1">STOCK AUDIT - MISSING REPORT (খুঁজে পাওয়া যায়নি)</div>
-                        <div class="text-gray-500 text-[11px] mt-0.5">Date: ${new Date().toLocaleDateString('en-IN')}</div>
-                    </div>
-                    <div class="flex justify-between font-bold text-sm bg-amber-50 p-2.5 rounded-lg border">
-                        <span>Total Missing: ${missingItems.length} pcs</span>
-                        <span>Total Missing Weight: ${totalMissingWt.toFixed(3)} g</span>
-                    </div>
-                    <table class="w-full border-collapse border border-gray-300 text-left">
-                        <thead>
-                            <tr class="bg-gray-100 font-bold">
-                                <th class="p-2 border">#</th>
-                                <th class="p-2 border">Barcode / ID</th>
-                                <th class="p-2 border">Item Name</th>
-                                <th class="p-2 border">Purity</th>
-                                <th class="p-2 border">Net Wt.</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${missingItems.map((it, idx) => `
-                                <tr>
-                                    <td class="p-2 border text-center">${idx + 1}</td>
-                                    <td class="p-2 border font-mono font-bold">${it.id}</td>
-                                    <td class="p-2 border font-semibold">${it.name}</td>
-                                    <td class="p-2 border text-center">${it.purity}</td>
-                                    <td class="p-2 border text-right font-bold">${Number(it.netWt).toFixed(3)}g</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            `;
-            document.getElementById('print-modal').classList.remove('hidden');
-            document.getElementById('print-modal').classList.add('flex');
         }
 
         function convertVoriToGram() {
@@ -1363,18 +1149,15 @@
             const silverRateBox = document.getElementById('calc-silver-rate-box');
             const customSilverInput = document.getElementById('calc-custom-silver-rate');
 
-            const r = branch.rates || {};
             if (purity.startsWith('Silver')) {
                 silverRateBox.classList.remove('hidden');
-                customSilverInput.value = r[purity] || 600;
-                makingLabel.textContent = 'Silver Making (₹ Total/g - নিজে দিন)';
-                makingInput.value = 0;
+                customSilverInput.value = branch.rates[purity] || 600;
+                makingLabel.textContent = 'Silver Making Charge (₹ Fixed)';
+                if (!makingInput.value) makingInput.value = 0;
             } else {
                 silverRateBox.classList.add('hidden');
-                makingLabel.textContent = `${purity} Making Charge (₹/g)`;
-                if (purity === '18K') makingInput.value = r.making18k !== undefined ? r.making18k : (r.making || 450);
-                else if (purity === '9K') makingInput.value = r.making9k !== undefined ? r.making9k : (r.making || 450);
-                else makingInput.value = r.making || 450;
+                makingLabel.textContent = 'Gold Making Charge (₹/g)';
+                makingInput.value = branch.rates.making || 0;
             }
             calculateJewelryPrice();
         }
@@ -1398,7 +1181,7 @@
             document.getElementById('calc-info-id').textContent = item.id;
             document.getElementById('calc-info-purity').textContent = item.purity;
             document.getElementById('calc-info-wt').textContent = `${item.netWt} g`;
-            document.getElementById('calc-info-trad').textContent = gramsToVoriText(item.netWt);
+            document.getElementById('calc-info-trad').textContent = gramsToTraditionalText(item.netWt);
 
             document.getElementById('calc-grams').value = item.netWt;
             document.getElementById('calc-purity').value = item.purity;
@@ -1418,7 +1201,7 @@
             const addonName = document.getElementById('calc-addon-name').value.trim();
             const addonPrice = Number(document.getElementById('calc-addon-price').value || 0);
 
-            document.getElementById('calc-vori-output').textContent = gramsToVoriText(grams);
+            document.getElementById('calc-vori-output').textContent = gramsToTraditionalText(grams);
             document.getElementById('calc-breakdown-wt').textContent = `${grams.toFixed(3)}g`;
 
             const isSilver = purity.startsWith('Silver');
@@ -1434,9 +1217,7 @@
 
             const goldAndMakingTotal = metalValue + makingCharge;
             const gst = isSilver ? 0 : goldAndMakingTotal * 0.03;
-            
-            const subtotal = goldAndMakingTotal + addonPrice;
-            const total = subtotal + gst;
+            const total = goldAndMakingTotal + addonPrice + gst;
 
             document.getElementById('calc-res-metal').textContent = `₹ ${Math.round(metalValue).toLocaleString('en-IN')}`;
             document.getElementById('calc-res-making').textContent = `₹ ${Math.round(makingCharge).toLocaleString('en-IN')}`;
@@ -1454,7 +1235,6 @@
             document.getElementById('calc-res-total').textContent = `₹ ${Math.round(total).toLocaleString('en-IN')}`;
         }
 
-        // --- INVENTORY & BARCODE ---
         function toggleAddStockForm() {
             document.getElementById('add-stock-card').classList.toggle('hidden');
         }
@@ -1463,7 +1243,11 @@
             invFilter = f;
             ['all', 'available', 'sold'].forEach(k => {
                 const btn = document.getElementById(`filter-inv-${k === 'available' ? 'avail' : k}`);
-                if (btn) btn.className = (k === f) ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-amber-600 text-white transition' : 'flex-1 py-1.5 text-xs font-bold rounded-lg text-gray-600 transition';
+                if (btn) {
+                    btn.className = (k === f)
+                        ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-amber-600 text-white transition'
+                        : 'flex-1 py-1.5 text-xs font-bold rounded-lg text-gray-600 transition';
+                }
             });
             renderInventory();
         }
@@ -1474,11 +1258,12 @@
             const customId = document.getElementById('item-custom-id').value.trim();
             const huid = document.getElementById('item-huid').value.trim().toUpperCase();
             const name = document.getElementById('item-name').value.trim();
+            const size = document.getElementById('item-size').value.trim();
             const purity = document.getElementById('item-purity').value;
             const netWt = Number(document.getElementById('item-net-wt').value || 0);
             const fixedPrice = Number(document.getElementById('item-fixed-price').value || 0);
-            const size = document.getElementById('item-size') ? document.getElementById('item-size').value.trim() : '';
             const customMaking = Number(document.getElementById('item-custom-making').value || 0);
+            const hallmarkCharge = Number(document.getElementById('item-hallmark-charge').value || 0);
             const addonName = document.getElementById('item-addon-name').value.trim();
             const addonPrice = Number(document.getElementById('item-addon-price').value || 0);
 
@@ -1487,15 +1272,16 @@
                 return showToast('Item ID already exists!', true);
             }
 
-            const newItem = { id, huid, name, purity, netWt, fixedPrice, size, customMaking, addonName, addonPrice, status: 'available' };
+            const newItem = { id, huid, name, size, purity, netWt, fixedPrice, customMaking, hallmarkCharge, addonName, addonPrice, status: 'available' };
             branch.inventory = branch.inventory || [];
             branch.inventory.unshift(newItem);
             saveData();
-            
+
             const actionType = e.submitter ? e.submitter.value : 'save';
             e.target.reset();
             document.getElementById('item-fixed-price').value = 0;
             document.getElementById('item-custom-making').value = 0;
+            document.getElementById('item-hallmark-charge').value = 0;
             document.getElementById('item-addon-price').value = 0;
             document.getElementById('add-stock-card').classList.add('hidden');
             renderInventory();
@@ -1516,14 +1302,14 @@
             else if (invFilter === 'sold') items = items.filter(i => i.status === 'sold');
 
             if (!items.length) {
-                list.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-sm text-gray-400">কোনো আইটেম পাওয়া যায়নি।</div>`;
+                list.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-sm text-gray-400">No items found.</div>`;
                 return;
             }
 
             list.innerHTML = items.map(item => `
                 <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm flex items-center justify-between gap-2">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <span class="font-mono text-xs font-extrabold px-2 py-0.5 bg-amber-100 text-amber-900 rounded">${item.id}</span>
                             ${item.huid ? `<span class="font-mono text-[11px] font-bold px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded">HUID: ${item.huid}</span>` : ''}
                             <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${item.status === 'available' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
@@ -1531,9 +1317,10 @@
                             </span>
                         </div>
                         <div class="font-bold text-gray-900 text-sm">${item.name} ${item.size ? `(Size: ${item.size})` : ''}</div>
-                        <div class="text-xs text-gray-600">Purity: <b>${item.purity}</b> | Net Wt: <b>${Number(item.netWt).toFixed(3)}g</b> (${gramsToVoriText(item.netWt)})</div>
+                        <div class="text-xs text-gray-600">Purity: <b>${item.purity}</b> | Net Wt: <b>${Number(item.netWt).toFixed(3)}g</b> (${gramsToTraditionalText(item.netWt)})</div>
+                        ${Number(item.hallmarkCharge || 0) > 0 ? `<div class="text-[11px] font-bold text-amber-800">Hallmark Charge: ₹${Number(item.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
                     </div>
-                    <div class="flex flex-col gap-1.5">
+                    <div class="flex flex-col gap-1.5 flex-shrink-0">
                         <button type="button" onclick="printBarcodeTag('${item.id}')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold">
                             <i class="fas fa-barcode mr-1"></i> Tag
                         </button>
@@ -1578,28 +1365,26 @@
             }
         }
 
-        // --- POS BILLING ---
+        function hasPosPermission() {
+            if (!currentUser || currentUser.role !== 'staff') return true;
+            const branch = getActiveBranch();
+            const st = (branch.staffList || []).find(s => s.id === currentUser.id);
+            return st ? (st.canBill !== false) : (currentUser.canBill !== false);
+        }
+
         function initPosView() {
             const branch = getActiveBranch();
-            
-            if (currentUser && currentUser.role === 'staff') {
-                const currentStaffObj = (branch.staffList || []).find(s => s.id === currentUser.id);
-                const hasPermission = currentStaffObj ? (currentStaffObj.canBill !== false) : (currentUser.canBill !== false);
-                
-                if (!hasPermission) {
-                    document.getElementById('view-pos').innerHTML = `
-                        <div class="bg-red-50 border-2 border-red-300 rounded-3xl p-8 text-center space-y-3 my-10 max-w-md mx-auto shadow-sm">
-                            <div class="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto text-3xl">
-                                <i class="fas fa-lock"></i>
-                            </div>
-                            <h3 class="text-xl font-bold text-red-900">অনুমতি নেই (Access Denied)</h3>
-                            <p class="text-sm text-red-700">আপনার অ্যাকাউন্টটিতে বিল করার অনুমতি নেই। ওনার (Owner) আপনাকে শুধুমাত্র দেখার অনুমতি দিয়েছেন।</p>
-                        </div>
-                    `;
-                    return;
-                }
+            const deniedBox = document.getElementById('pos-access-denied-box');
+            const workspace = document.getElementById('pos-workspace');
+
+            if (!hasPosPermission()) {
+                deniedBox.classList.remove('hidden');
+                workspace.classList.add('hidden');
+                return;
             }
 
+            deniedBox.classList.add('hidden');
+            workspace.classList.remove('hidden');
             document.getElementById('pos-override-making').value = branch.rates.making || 0;
             filterPosDropdown('');
             renderPosCart();
@@ -1622,6 +1407,7 @@
         }
 
         function addScannedItemToCart() {
+            if (!hasPosPermission()) return showToast('You do not have POS billing permission!', true);
             const input = document.getElementById('pos-barcode-input');
             const code = input.value.trim().toLowerCase();
             if (!code) return;
@@ -1644,9 +1430,11 @@
 
         function calculateItemBillDetails(item) {
             const branch = getActiveBranch();
+            const hallmark = Number(item.hallmarkCharge || 0);
+
             if (item.purity === 'FixedPrice' || Number(item.fixedPrice || 0) > 0) {
                 const fp = Number(item.fixedPrice || 0);
-                return { metalValue: fp, makingCharge: 0, addon: 0, totalBeforeGst: fp, gst: 0, isSilver: false };
+                return { metalValue: fp, makingCharge: 0, hallmarkCharge: hallmark, addon: 0, totalBeforeGst: fp + hallmark, gst: 0, isSilver: false };
             }
 
             const isSilver = item.purity.startsWith('Silver');
@@ -1655,28 +1443,22 @@
             const metalValue = (grams / 10) * rate10g;
 
             const overrideMaking = Number(document.getElementById('pos-override-making').value || 0);
-            
             let makingCharge = 0;
             if (isSilver) {
+                // Silver making charge is strictly per-piece (customMaking on the item; 0 if none)
                 makingCharge = Number(item.customMaking || 0);
             } else {
-                let defaultMaking = overrideMaking;
-                const r = branch.rates || {};
-                if (item.purity === '18K') defaultMaking = r.making18k !== undefined ? r.making18k : (r.making || 450);
-                else if (item.purity === '9K') defaultMaking = r.making9k !== undefined ? r.making9k : (r.making || 450);
-                else defaultMaking = r.making || 450;
-
-                const makingRate = item.customMaking > 0 ? Number(item.customMaking) : defaultMaking;
+                const makingRate = item.customMaking > 0 ? Number(item.customMaking) : overrideMaking;
                 const effectiveMakingWt = (grams > 0 && grams < 1) ? 1 : grams;
                 makingCharge = effectiveMakingWt * makingRate;
             }
-            
+
             const addon = Number(item.addonPrice || 0);
             const goldTotalForGst = metalValue + makingCharge;
             const gstGold = isSilver ? 0 : goldTotalForGst * 0.03;
-            const totalBeforeGst = goldTotalForGst + addon;
+            const totalBeforeGst = goldTotalForGst + hallmark + addon;
 
-            return { metalValue, makingCharge, addon, totalBeforeGst, gst: gstGold, isSilver };
+            return { metalValue, makingCharge, hallmarkCharge: hallmark, addon, totalBeforeGst, gst: gstGold, isSilver };
         }
 
         function renderPosCart() {
@@ -1704,7 +1486,7 @@
                     <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200 flex items-center justify-between gap-2 text-xs">
                         <div>
                             <div class="font-bold text-gray-900">${item.name} <span class="font-mono text-amber-800">(${item.id})</span></div>
-                            <div class="text-gray-600">${item.purity} | ${Number(item.netWt).toFixed(3)}g | Metal: ₹${Math.round(d.metalValue)} | Making: ₹${Math.round(d.makingCharge)}</div>
+                            <div class="text-gray-600">${item.purity} | ${Number(item.netWt).toFixed(3)}g | Metal: ₹${Math.round(d.metalValue)} | ${item.purity.startsWith('Silver') ? 'Silver Making' : 'Making'}: ₹${Math.round(d.makingCharge)}${d.hallmarkCharge > 0 ? ` | Hallmark: ₹${Math.round(d.hallmarkCharge)}` : ''}</div>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="font-extrabold text-sm text-gray-900">₹${Math.round(d.totalBeforeGst)}</span>
@@ -1726,14 +1508,7 @@
         }
 
         function completeSale() {
-            if (currentUser && currentUser.role === 'staff') {
-                const branch = getActiveBranch();
-                const currentStaffObj = (branch.staffList || []).find(s => s.id === currentUser.id);
-                const hasPermission = currentStaffObj ? (currentStaffObj.canBill !== false) : (currentUser.canBill !== false);
-                if (!hasPermission) {
-                    return showToast('আপনার বিল করার অনুমতি নেই!', true);
-                }
-            }
+            if (!hasPosPermission()) return showToast('You do not have POS billing permission!', true);
             if (!posCart.length) return showToast('Please add at least 1 item to bill', true);
             const custName = document.getElementById('cust-name').value.trim();
             if (!custName) return showToast('Customer Name is required', true);
@@ -1786,7 +1561,7 @@
             saveData();
             renderPosCart();
             updateDashboard();
-            showToast(`Invoice INV-${String(nextSeqNum).padStart(3, '0')} Created!`);
+            showToast(`Invoice ${invoice.invoiceNo} Created!`);
             printInvoice(invoice.invoiceNo);
         }
 
@@ -1797,130 +1572,78 @@
 
             const area = document.getElementById('printable-area');
             area.innerHTML = `
-                <div class="bg-white p-6 sm:p-8 border-2 border-amber-600/80 text-gray-900 space-y-5 text-sm max-w-[210mm] mx-auto font-sans shadow-lg relative overflow-hidden" style="min-height: 290mm;">
-                    <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-700 via-yellow-500 to-amber-700"></div>
-
-                    <div class="flex justify-between items-center border-b-2 border-amber-200 pb-5 pt-2 gap-4">
-                        <div class="w-20 h-20 flex-shrink-0 flex items-center justify-center bg-amber-50/50 rounded-2xl border border-amber-100 p-1">
-                            ${branch.leftLogo ? `<img src="${branch.leftLogo}" alt="Logo" class="max-h-18 max-w-18 object-contain">` : `<i class="fas fa-gem text-3xl text-amber-500/40"></i>`}
+                <div class="a4-invoice-sheet bg-white p-6 border-2 border-amber-600/80 text-gray-900 space-y-4 text-sm w-full max-w-[210mm] mx-auto">
+                    <div class="flex justify-between items-center border-b-2 border-amber-200 pb-4 gap-3">
+                        <div class="w-16 h-16 flex items-center justify-center bg-amber-50 rounded-xl border border-amber-100">
+                            ${branch.leftLogo ? `<img src="${branch.leftLogo}" alt="Logo" class="max-h-14 max-w-14 object-contain">` : `<i class="fas fa-gem text-2xl text-amber-500/40"></i>`}
                         </div>
-                        <div class="text-center flex-1 space-y-1">
-                            <span class="inline-block px-3.5 py-0.5 bg-gradient-to-r from-amber-700 to-amber-600 text-white font-extrabold rounded-full text-[10px] uppercase tracking-[0.2em] shadow-sm">TAX INVOICE / CASH MEMO</span>
-                            <h1 class="text-2xl sm:text-3xl font-black uppercase tracking-wide text-amber-950 pt-0.5">${branch.name}</h1>
-                            <p class="text-xs font-medium text-gray-600">${branch.address || ''}</p>
-                            <p class="text-xs font-semibold text-gray-700">
-                                ${branch.phone ? `<i class="fas fa-phone-alt text-amber-700 mr-1"></i>${branch.phone}` : ''} 
-                                ${branch.email ? `<span class="mx-1.5 text-gray-300">|</span><i class="fas fa-envelope text-amber-700 mr-1"></i>${branch.email}` : ''}
-                            </p>
-                            ${branch.gstNumber ? `<p class="inline-block bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded font-mono text-[11px] font-bold text-amber-950 mt-0.5">GSTIN: ${branch.gstNumber}</p>` : ''}
+                        <div class="text-center flex-1 space-y-0.5">
+                            <span class="inline-block px-3 py-0.5 bg-amber-700 text-white font-bold rounded-full text-[10px] uppercase tracking-wider">TAX INVOICE / CASH MEMO</span>
+                            <h1 class="text-xl font-black uppercase text-amber-950">${branch.name}</h1>
+                            <p class="text-xs text-gray-600">${branch.address || ''}</p>
+                            <p class="text-xs text-gray-700">${branch.phone || ''} ${branch.email ? `| ${branch.email}` : ''}</p>
+                            ${branch.gstNumber ? `<p class="font-mono text-[11px] font-bold text-amber-950">GSTIN: ${branch.gstNumber}</p>` : ''}
                         </div>
-                        <div class="w-20 h-20 flex-shrink-0 flex items-center justify-center bg-amber-50/50 rounded-2xl border border-amber-100 p-1">
-                            ${branch.rightLogo ? `<img src="${branch.rightLogo}" alt="Logo" class="max-h-18 max-w-18 object-contain">` : `<i class="fas fa-certificate text-3xl text-amber-500/40"></i>`}
+                        <div class="w-16 h-16 flex items-center justify-center bg-amber-50 rounded-xl border border-amber-100">
+                            ${branch.rightLogo ? `<img src="${branch.rightLogo}" alt="Logo" class="max-h-14 max-w-14 object-contain">` : `<i class="fas fa-certificate text-2xl text-amber-500/40"></i>`}
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div class="bg-gradient-to-br from-amber-50/90 to-orange-50/40 p-3.5 rounded-2xl border border-amber-200/80 space-y-1">
-                            <div class="text-[10px] font-extrabold text-amber-800 uppercase tracking-widest flex items-center gap-1">
-                                <i class="fas fa-user-circle"></i> Customer Details
-                            </div>
-                            <div class="text-base font-black text-gray-900">${inv.custName}</div>
-                            ${inv.custPhone ? `<div class="text-gray-700 font-medium"><b>Mobile:</b> ${inv.custPhone}</div>` : ''}
-                            ${inv.custAddress ? `<div class="text-gray-600"><b>Address:</b> ${inv.custAddress}</div>` : ''}
+                    <div class="grid grid-cols-2 gap-3 text-xs bg-amber-50/40 p-3 rounded-xl border border-amber-200/70">
+                        <div>
+                            <div class="text-[10px] font-bold text-amber-800 uppercase">Customer Details</div>
+                            <div class="font-bold text-gray-900 text-sm">${inv.custName}</div>
+                            ${inv.custPhone ? `<div>Phone: ${inv.custPhone}</div>` : ''}
+                            ${inv.custAddress ? `<div>Address: ${inv.custAddress}</div>` : ''}
                         </div>
-
-                        <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200 flex flex-col justify-between">
-                            <div class="flex justify-between items-center border-b border-gray-200 pb-1.5">
-                                <span class="text-gray-500 font-semibold">Invoice No:</span>
-                                <span class="font-mono font-black text-amber-900 text-sm bg-amber-100/80 px-2 py-0.5 rounded">${inv.invoiceNo}</span>
-                            </div>
-                            <div class="flex justify-between items-center py-1.5 border-b border-gray-200">
-                                <span class="text-gray-500 font-semibold">Invoice Date:</span>
-                                <span class="font-bold text-gray-800">${new Date(inv.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                            </div>
-                            <div class="flex justify-between items-center pt-1.5">
-                                <span class="text-gray-500 font-semibold">Copy Type:</span>
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">Original Recipient</span>
-                            </div>
+                        <div class="text-right space-y-1">
+                            <div><b>Invoice No:</b> <span class="font-mono font-bold text-amber-900">${inv.invoiceNo}</span></div>
+                            <div><b>Date:</b> ${new Date(inv.date).toLocaleDateString('en-IN')}</div>
+                            <div><b>Billed By:</b> ${inv.billedBy || 'Owner'}</div>
                         </div>
                     </div>
 
-                    <div class="rounded-2xl border border-amber-200 overflow-hidden shadow-sm">
-                        <table class="w-full border-collapse text-xs text-left">
-                            <thead>
-                                <tr class="bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 text-white font-bold uppercase tracking-wider text-[11px]">
-                                    <th class="py-3 px-2.5 text-center w-8">#</th>
-                                    <th class="py-3 px-3">Ornament Description</th>
-                                    <th class="py-3 px-2 text-center">Purity</th>
-                                    <th class="py-3 px-2 text-center">Net Wt.</th>
-                                    <th class="py-3 px-2.5 text-right">Metal Value</th>
-                                    <th class="py-3 px-2.5 text-right">Making</th>
-                                    <th class="py-3 px-3 text-right">Total (₹)</th>
+                    <table class="w-full border-collapse text-xs border border-amber-200">
+                        <thead>
+                            <tr class="bg-amber-900 text-white text-[11px]">
+                                <th class="py-2 px-2 text-left">Item</th>
+                                <th class="py-2 px-2 text-center">Purity</th>
+                                <th class="py-2 px-2 text-center">Net Wt</th>
+                                <th class="py-2 px-2 text-right">Metal</th>
+                                <th class="py-2 px-2 text-right">Making</th>
+                                <th class="py-2 px-2 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-amber-100">
+                            ${inv.items.map(it => `
+                                <tr>
+                                    <td class="py-2 px-2">
+                                        <div class="font-bold">${it.name} ${it.size ? `(${it.size})` : ''}</div>
+                                        <div class="text-[10px] font-mono text-gray-500">ID: ${it.id} ${it.huid ? `| HUID: ${it.huid}` : ''}</div>
+                                        ${Number(it.hallmarkCharge || 0) > 0 ? `<div class="text-[10px] text-amber-900 font-semibold">Hallmark Charge: ₹${Number(it.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
+                                        ${it.addonName ? `<div class="text-[10px] text-amber-800">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
+                                    </td>
+                                    <td class="py-2 px-2 text-center font-bold">${it.purity}</td>
+                                    <td class="py-2 px-2 text-center font-bold">${Number(it.netWt).toFixed(3)}g</td>
+                                    <td class="py-2 px-2 text-right">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-right">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-right font-bold">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
                                 </tr>
-                            </thead>
-                            <tbody class="divide-y divide-amber-100 bg-white">
-                                ${inv.items.map((it, idx) => `
-                                    <tr class="${idx % 2 === 1 ? 'bg-amber-50/25' : ''}">
-                                        <td class="py-3 px-2.5 text-center font-bold text-gray-500">${idx + 1}</td>
-                                        <td class="py-3 px-3">
-                                            <div class="font-extrabold text-gray-900 text-xs">${it.name}</div>
-                                            <div class="text-[10px] font-mono text-gray-500">
-                                                Tag ID: ${it.id} ${it.huid ? `| <b class="text-amber-900">HUID: ${it.huid}</b>` : ''}
-                                            </div>
-                                            ${it.addonName ? `<div class="mt-0.5 inline-block bg-amber-100/70 text-amber-950 font-semibold text-[10px] px-1.5 py-0.5 rounded">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
-                                        </td>
-                                        <td class="py-3 px-2 text-center">
-                                            <span class="px-2 py-0.5 bg-amber-100 text-amber-950 font-extrabold rounded text-[11px]">${it.purity}</span>
-                                        </td>
-                                        <td class="py-3 px-2 text-center">
-                                            <div class="font-extrabold text-gray-900">${Number(it.netWt).toFixed(3)} g</div>
-                                        </td>
-                                        <td class="py-3 px-2.5 text-right font-medium text-gray-700">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
-                                        <td class="py-3 px-2.5 text-right font-medium text-gray-700">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
-                                        <td class="py-3 px-3 text-right font-black text-gray-900">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
+                            `).join('')}
+                        </tbody>
+                    </table>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2 items-start">
-                        <div class="sm:col-span-7 space-y-2.5 text-[11px] text-gray-600 bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200">
-                            <div class="flex items-center gap-2 text-amber-900 font-bold text-xs">
-                                <i class="fas fa-shield-alt text-amber-600"></i> Purity & Hallmark Guarantee
+                    <div class="flex justify-end">
+                        <div class="w-full sm:w-72 bg-amber-50/60 p-3 rounded-xl border border-amber-200 space-y-1.5 text-xs">
+                            ${inv.extraAddon > 0 ? `<div class="flex justify-between"><span>Additional Charges:</span><span>₹${inv.extraAddon.toLocaleString('en-IN')}</span></div>` : ''}
+                            ${inv.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Discount:</span><span>- ₹${inv.discount.toLocaleString('en-IN')}</span></div>` : ''}
+                            <div class="flex justify-between font-semibold"><span>Subtotal:</span><span>₹${inv.subtotal.toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between text-gray-600"><span>CGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between text-gray-600"><span>SGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between border-t border-amber-300 pt-2 text-base font-black text-amber-950">
+                                <span>Grand Total:</span>
+                                <span>₹${inv.grandTotal.toLocaleString('en-IN')}</span>
                             </div>
-                            <ul class="list-disc list-inside space-y-1 text-gray-600">
-                                <li>100% BIS Hallmarked / Certified Purity Guaranteed.</li>
-                                <li>Old gold exchange value is subject to melting & purity testing.</li>
-                                <li>Please preserve this original invoice for future exchange or buyback.</li>
-                            </ul>
-                        </div>
-
-                        <div class="sm:col-span-5 bg-gradient-to-b from-amber-50 to-amber-100/50 p-4 rounded-2xl border-2 border-amber-300/80 space-y-2 text-xs shadow-sm">
-                            ${inv.extraAddon > 0 ? `<div class="flex justify-between text-gray-700"><span>Additional Charges:</span><span class="font-semibold">₹${inv.extraAddon.toLocaleString('en-IN')}</span></div>` : ''}
-                            ${inv.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Special Discount:</span><span>- ₹${inv.discount.toLocaleString('en-IN')}</span></div>` : ''}
-                            <div class="flex justify-between text-gray-800 font-semibold"><span>Taxable Amount:</span><span>₹${inv.subtotal.toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between text-gray-600"><span>CGST (1.5% on Gold):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between text-gray-600"><span>SGST (1.5% on Gold):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between items-center border-t-2 border-amber-400 pt-2.5 mt-1">
-                                <span class="text-sm font-black text-amber-950 uppercase">Grand Total:</span>
-                                <span class="text-xl font-black text-amber-800">₹${inv.grandTotal.toLocaleString('en-IN')}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="pt-14 mt-auto">
-                        <div class="grid grid-cols-2 gap-8 text-xs font-bold text-gray-700">
-                            <div class="text-left">
-                                <div class="border-t-2 border-dashed border-gray-400 w-44 pt-1.5 text-center text-gray-600">Customer's Signature</div>
-                            </div>
-                            <div class="text-right flex flex-col items-end">
-                                <div class="border-t-2 border-amber-700 w-48 pt-1.5 text-center text-amber-950 font-extrabold">Authorised Signatory</div>
-                                <div class="text-[10px] text-amber-800 font-semibold mt-0.5">For ${branch.name}</div>
-                            </div>
-                        </div>
-                        <div class="text-center text-[10px] text-gray-400 font-medium mt-6 pt-2 border-t border-gray-100">
-                            Thank you for shopping with ${branch.name}! We value your trust.
                         </div>
                     </div>
                 </div>
@@ -1929,7 +1652,6 @@
             document.getElementById('print-modal').classList.add('flex');
         }
 
-        // --- SALES HISTORY ---
         function clearHistoryDateFilter() {
             document.getElementById('history-from-date').value = '';
             document.getElementById('history-to-date').value = '';
@@ -1985,7 +1707,6 @@
             });
         }
 
-        // --- OWNER SETTINGS ---
         function loadSettingsView() {
             const branch = getActiveBranch();
             const r = branch.rates || {};
@@ -1995,8 +1716,6 @@
             document.getElementById('rate-set-silver60').value = r['Silver60'] || 0;
             document.getElementById('rate-set-silver70').value = r['Silver70'] || 0;
             document.getElementById('rate-set-making').value = r['making'] || 0;
-            document.getElementById('rate-set-making18k').value = r['making18k'] !== undefined ? r['making18k'] : (r['making'] || 450);
-            document.getElementById('rate-set-making9k').value = r['making9k'] !== undefined ? r['making9k'] : (r['making'] || 450);
 
             document.getElementById('set-branch-name').value = branch.name || '';
             document.getElementById('set-branch-phone').value = branch.phone || '';
@@ -2005,20 +1724,22 @@
             document.getElementById('set-branch-gst').value = branch.gstNumber || '';
 
             const leftPrev = document.getElementById('preview-left-logo');
-            if (leftPrev) {
-                if (branch.leftLogo) { leftPrev.src = branch.leftLogo; leftPrev.classList.remove('hidden'); }
-                else { leftPrev.classList.add('hidden'); }
-            }
+            if (branch.leftLogo) { leftPrev.src = branch.leftLogo; leftPrev.classList.remove('hidden'); }
+            else { leftPrev.classList.add('hidden'); }
+
             const rightPrev = document.getElementById('preview-right-logo');
-            if (rightPrev) {
-                if (branch.rightLogo) { rightPrev.src = branch.rightLogo; rightPrev.classList.remove('hidden'); }
-                else { rightPrev.classList.add('hidden'); }
-            }
+            if (branch.rightLogo) { rightPrev.src = branch.rightLogo; rightPrev.classList.remove('hidden'); }
+            else { rightPrev.classList.add('hidden'); }
 
             document.getElementById('set-owner-id').value = appData.owner.id;
             document.getElementById('set-owner-pin').value = appData.owner.pin;
 
-            const savedCfg = getEffectiveFbConfig();
+            let savedCfg = {};
+            try {
+                savedCfg = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null') || {};
+            } catch (e) {
+                savedCfg = {};
+            }
             document.getElementById('fb-api-key').value = savedCfg.apiKey || '';
             document.getElementById('fb-db-url').value = savedCfg.databaseURL || '';
             document.getElementById('fb-project-id').value = savedCfg.projectId || '';
@@ -2034,11 +1755,9 @@
             branch.rates['Silver60'] = Number(document.getElementById('rate-set-silver60').value || 0);
             branch.rates['Silver70'] = Number(document.getElementById('rate-set-silver70').value || 0);
             branch.rates['making'] = Number(document.getElementById('rate-set-making').value || 0);
-            branch.rates['making18k'] = Number(document.getElementById('rate-set-making18k').value || 0);
-            branch.rates['making9k'] = Number(document.getElementById('rate-set-making9k').value || 0);
             saveData();
             updateDashboard();
-            showToast('Daily Rates & Making Charges Saved!');
+            showToast('Daily Rates & Making Charge Saved!');
         }
 
         function saveShopSettings() {
@@ -2096,16 +1815,14 @@
             const pin = document.getElementById('new-staff-pin').value.trim();
             const name = document.getElementById('new-staff-name').value.trim();
             const canBill = document.getElementById('new-staff-can-bill').checked;
-            const canAudit = document.getElementById('new-staff-can-audit').checked;
 
             branch.staffList = branch.staffList || [];
             if (branch.staffList.some(s => s.id === id)) return showToast('Staff ID already exists', true);
 
-            branch.staffList.push({ id, pin, name, canBill, canAudit });
+            branch.staffList.push({ id, pin, name, canBill });
             saveData();
             e.target.reset();
             document.getElementById('new-staff-can-bill').checked = true;
-            document.getElementById('new-staff-can-audit').checked = false;
             renderBranchStaffList();
             showToast(`Staff ${name} added!`);
         }
@@ -2115,19 +1832,15 @@
             const list = document.getElementById('branch-staff-list');
             const staff = branch.staffList || [];
             list.innerHTML = staff.map(s => `
-                <div class="bg-white px-3 py-2.5 rounded-xl border flex flex-wrap items-center justify-between text-xs gap-2">
+                <div class="bg-white px-3 py-2.5 rounded-xl border flex items-center justify-between text-xs gap-2">
                     <div>
                         <div class="font-bold text-gray-900">${s.name} <span class="font-mono text-gray-500">(${s.id})</span></div>
                         <div class="text-[11px] text-gray-500">PIN: ${s.pin}</div>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-2">
                         <label class="flex items-center gap-1 cursor-pointer bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
-                            <input type="checkbox" ${s.canBill !== false ? 'checked' : ''} onchange="toggleStaffPermission('${s.id}', 'canBill', this.checked)" class="w-4 h-4 accent-amber-600 rounded">
+                            <input type="checkbox" ${s.canBill !== false ? 'checked' : ''} onchange="toggleStaffBillingPermission('${s.id}', this.checked)" class="w-4 h-4 accent-amber-600 rounded">
                             <span class="text-[10px] font-bold text-amber-900">POS Bill</span>
-                        </label>
-                        <label class="flex items-center gap-1 cursor-pointer bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
-                            <input type="checkbox" ${s.canAudit === true ? 'checked' : ''} onchange="toggleStaffPermission('${s.id}', 'canAudit', this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
-                            <span class="text-[10px] font-bold text-emerald-900">Stock Audit</span>
                         </label>
                         <button type="button" onclick="removeStaff('${s.id}')" class="text-red-600 font-bold px-2 py-1 hover:bg-red-50 rounded"><i class="fas fa-trash"></i></button>
                     </div>
@@ -2135,11 +1848,11 @@
             `).join('');
         }
 
-        function toggleStaffPermission(staffId, permKey, value) {
+        function toggleStaffBillingPermission(staffId, canBill) {
             const branch = getActiveBranch();
             const st = (branch.staffList || []).find(s => s.id === staffId);
             if (st) {
-                st[permKey] = value;
+                st.canBill = canBill;
                 saveData();
                 showToast(`Permission updated for ${st.name}`);
             }
@@ -2166,9 +1879,11 @@
                 phone: '',
                 email: '',
                 gstNumber: '',
+                invoiceSequence: 0,
                 staffList: [],
                 rates: { ...current.rates },
-                leftLogo: '', rightLogo: '',
+                leftLogo: '',
+                rightLogo: '',
                 inventory: [],
                 sales: []
             };
@@ -2234,3 +1949,4 @@
     </script>
 </body>
 </html>
+```
