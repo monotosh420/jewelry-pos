@@ -37,7 +37,14 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 10mm;
+                margin: 8mm;
+            }
+            html, body {
+                width: 210mm;
+                height: 297mm;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
             body * {
                 visibility: hidden;
@@ -46,17 +53,19 @@
                 visibility: visible;
             }
             #printable-area {
-                position: static;
-                width: 100%;
-                max-width: 100%;
-                padding: 0;
-                margin: 0;
-                background: white;
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
             }
             .a4-invoice-sheet {
                 width: 100% !important;
                 max-width: none !important;
-                border-width: 1.5px !important;
+                border: 1.5px solid #92400e !important;
                 box-shadow: none !important;
                 page-break-inside: avoid;
             }
@@ -715,6 +724,13 @@
 
     <script>
         const STORAGE_KEY = 'jewelry_pos_multibranch_v4';
+        const LEGACY_STORAGE_KEYS = [
+            'jewelry_pos_multibranch_v3',
+            'jewelry_pos_multibranch_v2',
+            'jewelry_pos_multibranch_v1',
+            'jewelry_pos_data',
+            'jewelry_store_data'
+        ];
         const SESSION_KEY = 'jewelry_session_v3';
         const FB_CONFIG_KEY = 'jewelry_pos_firebase_cfg_v2';
         const FB_DISABLED_KEY = 'jewelry_pos_firebase_disabled_v2';
@@ -745,13 +761,43 @@
             };
         }
 
+        function isMeaningfulData(parsed) {
+            if (!parsed || !parsed.branches) return false;
+            return Object.keys(parsed.branches).some(bId => {
+                const b = parsed.branches[bId] || {};
+                const hasSales = Array.isArray(b.sales) && b.sales.length > 0;
+                const hasCustomInv = Array.isArray(b.inventory) && b.inventory.some(item => item.id !== 'GLD-1001' && item.id !== 'GLD-1002');
+                const hasCustomShop = Boolean((b.name && b.name !== 'Main Showroom') || b.gstNumber || b.leftLogo || b.rightLogo);
+                return hasSales || hasCustomInv || hasCustomShop;
+            });
+        }
+
         function loadInitialAppData() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return createDefaultAppData();
-                const parsed = JSON.parse(raw);
-                if (parsed && parsed.branches && Object.keys(parsed.branches).length > 0) {
-                    return parsed;
+                const rawCurrent = localStorage.getItem(STORAGE_KEY);
+                if (rawCurrent) {
+                    const parsedCurrent = JSON.parse(rawCurrent);
+                    if (isMeaningfulData(parsedCurrent)) {
+                        return parsedCurrent;
+                    }
+                }
+
+                // Recover from any previous localStorage key if current is empty/default
+                for (const oldKey of LEGACY_STORAGE_KEYS) {
+                    const rawOld = localStorage.getItem(oldKey);
+                    if (!rawOld) continue;
+                    const parsedOld = JSON.parse(rawOld);
+                    if (parsedOld && parsedOld.branches && Object.keys(parsedOld.branches).length > 0) {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsedOld));
+                        return parsedOld;
+                    }
+                }
+
+                if (rawCurrent) {
+                    const parsedCurrent = JSON.parse(rawCurrent);
+                    if (parsedCurrent && parsedCurrent.branches && Object.keys(parsedCurrent.branches).length > 0) {
+                        return parsedCurrent;
+                    }
                 }
             } catch (err) {
                 console.error('Failed to load saved data:', err);
@@ -1572,75 +1618,72 @@
 
             const area = document.getElementById('printable-area');
             area.innerHTML = `
-                <div class="a4-invoice-sheet bg-white p-6 border-2 border-amber-600/80 text-gray-900 space-y-4 text-sm w-full max-w-[210mm] mx-auto">
-                    <div class="flex justify-between items-center border-b-2 border-amber-200 pb-4 gap-3">
-                        <div class="w-16 h-16 flex items-center justify-center bg-amber-50 rounded-xl border border-amber-100">
-                            ${branch.leftLogo ? `<img src="${branch.leftLogo}" alt="Logo" class="max-h-14 max-w-14 object-contain">` : `<i class="fas fa-gem text-2xl text-amber-500/40"></i>`}
+                <div class="a4-invoice-sheet bg-white p-6 border border-amber-800 text-gray-900 space-y-4 text-sm w-full max-w-[210mm] mx-auto">
+                    <div class="flex justify-between items-center border-b-2 border-amber-800 pb-3.5 gap-3">
+                        <div class="w-16 h-16 flex items-center justify-center">
+                            ${branch.leftLogo ? `<img src="${branch.leftLogo}" alt="Logo" class="max-h-16 max-w-16 object-contain">` : ``}
                         </div>
                         <div class="text-center flex-1 space-y-0.5">
-                            <span class="inline-block px-3 py-0.5 bg-amber-700 text-white font-bold rounded-full text-[10px] uppercase tracking-wider">TAX INVOICE / CASH MEMO</span>
-                            <h1 class="text-xl font-black uppercase text-amber-950">${branch.name}</h1>
-                            <p class="text-xs text-gray-600">${branch.address || ''}</p>
+                            <h1 class="text-2xl font-black uppercase tracking-wide text-gray-950">${branch.name}</h1>
+                            ${branch.address ? `<p class="text-xs text-gray-700">${branch.address}</p>` : ''}
                             <p class="text-xs text-gray-700">${branch.phone || ''} ${branch.email ? `| ${branch.email}` : ''}</p>
-                            ${branch.gstNumber ? `<p class="font-mono text-[11px] font-bold text-amber-950">GSTIN: ${branch.gstNumber}</p>` : ''}
+                            ${branch.gstNumber ? `<p class="font-mono text-xs font-bold text-gray-900">GSTIN: ${branch.gstNumber}</p>` : ''}
                         </div>
-                        <div class="w-16 h-16 flex items-center justify-center bg-amber-50 rounded-xl border border-amber-100">
-                            ${branch.rightLogo ? `<img src="${branch.rightLogo}" alt="Logo" class="max-h-14 max-w-14 object-contain">` : `<i class="fas fa-certificate text-2xl text-amber-500/40"></i>`}
+                        <div class="w-16 h-16 flex items-center justify-center">
+                            ${branch.rightLogo ? `<img src="${branch.rightLogo}" alt="Logo" class="max-h-16 max-w-16 object-contain">` : ``}
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3 text-xs bg-amber-50/40 p-3 rounded-xl border border-amber-200/70">
-                        <div>
-                            <div class="text-[10px] font-bold text-amber-800 uppercase">Customer Details</div>
-                            <div class="font-bold text-gray-900 text-sm">${inv.custName}</div>
-                            ${inv.custPhone ? `<div>Phone: ${inv.custPhone}</div>` : ''}
-                            ${inv.custAddress ? `<div>Address: ${inv.custAddress}</div>` : ''}
+                    <div class="flex justify-between items-start gap-4 text-xs bg-amber-50/40 p-3 rounded-lg border border-amber-200">
+                        <div class="space-y-0.5">
+                            <div class="text-sm font-bold text-gray-950">Customer: ${inv.custName}</div>
+                            ${inv.custPhone ? `<div class="text-gray-700">Phone: ${inv.custPhone}</div>` : ''}
+                            ${inv.custAddress ? `<div class="text-gray-700">Address: ${inv.custAddress}</div>` : ''}
                         </div>
-                        <div class="text-right space-y-1">
-                            <div><b>Invoice No:</b> <span class="font-mono font-bold text-amber-900">${inv.invoiceNo}</span></div>
+                        <div class="text-right space-y-0.5">
+                            <div><b>Invoice No:</b> <span class="font-mono font-bold">${inv.invoiceNo}</span></div>
                             <div><b>Date:</b> ${new Date(inv.date).toLocaleDateString('en-IN')}</div>
-                            <div><b>Billed By:</b> ${inv.billedBy || 'Owner'}</div>
                         </div>
                     </div>
 
-                    <table class="w-full border-collapse text-xs border border-amber-200">
+                    <table class="w-full border-collapse text-xs border border-gray-300">
                         <thead>
                             <tr class="bg-amber-900 text-white text-[11px]">
-                                <th class="py-2 px-2 text-left">Item</th>
-                                <th class="py-2 px-2 text-center">Purity</th>
-                                <th class="py-2 px-2 text-center">Net Wt</th>
-                                <th class="py-2 px-2 text-right">Metal</th>
-                                <th class="py-2 px-2 text-right">Making</th>
-                                <th class="py-2 px-2 text-right">Amount</th>
+                                <th class="py-2 px-2.5 text-left border border-amber-900">Item Description</th>
+                                <th class="py-2 px-2 text-center border border-amber-900">Purity</th>
+                                <th class="py-2 px-2 text-center border border-amber-900">Net Wt</th>
+                                <th class="py-2 px-2.5 text-right border border-amber-900">Metal</th>
+                                <th class="py-2 px-2.5 text-right border border-amber-900">Making</th>
+                                <th class="py-2 px-2.5 text-right border border-amber-900">Amount</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-amber-100">
+                        <tbody class="divide-y divide-gray-200">
                             ${inv.items.map(it => `
                                 <tr>
-                                    <td class="py-2 px-2">
-                                        <div class="font-bold">${it.name} ${it.size ? `(${it.size})` : ''}</div>
+                                    <td class="py-2 px-2.5 border border-gray-200">
+                                        <div class="font-bold text-gray-900">${it.name} ${it.size ? `(${it.size})` : ''}</div>
                                         <div class="text-[10px] font-mono text-gray-500">ID: ${it.id} ${it.huid ? `| HUID: ${it.huid}` : ''}</div>
-                                        ${Number(it.hallmarkCharge || 0) > 0 ? `<div class="text-[10px] text-amber-900 font-semibold">Hallmark Charge: ₹${Number(it.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
-                                        ${it.addonName ? `<div class="text-[10px] text-amber-800">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
+                                        ${Number(it.hallmarkCharge || 0) > 0 ? `<div class="text-[10px] text-gray-800">Hallmark Charge: ₹${Number(it.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
+                                        ${it.addonName ? `<div class="text-[10px] text-gray-800">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
                                     </td>
-                                    <td class="py-2 px-2 text-center font-bold">${it.purity}</td>
-                                    <td class="py-2 px-2 text-center font-bold">${Number(it.netWt).toFixed(3)}g</td>
-                                    <td class="py-2 px-2 text-right">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
-                                    <td class="py-2 px-2 text-right">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
-                                    <td class="py-2 px-2 text-right font-bold">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-center font-bold border border-gray-200">${it.purity}</td>
+                                    <td class="py-2 px-2 text-center font-bold border border-gray-200">${Number(it.netWt).toFixed(3)}g</td>
+                                    <td class="py-2 px-2.5 text-right border border-gray-200">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2.5 text-right border border-gray-200">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2.5 text-right font-bold border border-gray-200">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
 
-                    <div class="flex justify-end">
-                        <div class="w-full sm:w-72 bg-amber-50/60 p-3 rounded-xl border border-amber-200 space-y-1.5 text-xs">
+                    <div class="flex justify-end pt-1">
+                        <div class="w-full sm:w-72 bg-amber-50/50 p-3 rounded-lg border border-amber-300 space-y-1.5 text-xs">
                             ${inv.extraAddon > 0 ? `<div class="flex justify-between"><span>Additional Charges:</span><span>₹${inv.extraAddon.toLocaleString('en-IN')}</span></div>` : ''}
                             ${inv.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Discount:</span><span>- ₹${inv.discount.toLocaleString('en-IN')}</span></div>` : ''}
                             <div class="flex justify-between font-semibold"><span>Subtotal:</span><span>₹${inv.subtotal.toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between text-gray-600"><span>CGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between text-gray-600"><span>SGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                            <div class="flex justify-between border-t border-amber-300 pt-2 text-base font-black text-amber-950">
+                            <div class="flex justify-between text-gray-700"><span>CGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between text-gray-700"><span>SGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between border-t border-amber-400 pt-2 text-base font-black text-gray-950">
                                 <span>Grand Total:</span>
                                 <span>₹${inv.grandTotal.toLocaleString('en-IN')}</span>
                             </div>
