@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1333,24 +1334,24 @@
         function toggleAddStockForm() {
             document.getElementById('add-stock-card').classList.toggle('hidden');
         }
-
-        function filterInventory(f) {
-            invFilter = f;
-            ['all', 'available', 'sold'].forEach(k => {
-                const btn = document.getElementById(`filter-inv-${k === 'available' ? 'avail' : k}`);
-                if (btn) {
-                    btn.className = (k === f)
-                        ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-amber-600 text-white transition'
-                        : 'flex-1 py-1.5 text-xs font-bold rounded-lg text-gray-600 transition';
-                }
-            });
-            renderInventory();
+        function generateUniqueBarcodeId(branch) {
+            const existingIds = new Set(
+                (branch.inventory || []).map(item => String(item.id || '').trim().toUpperCase())
+            );
+            let candidate = '';
+            let attempts = 0;
+            do {
+                const randomNum = Math.floor(100000 + Math.random() * 900000);
+                candidate = `JWL${randomNum}`;
+                attempts += 1;
+            } while (existingIds.has(candidate) && attempts < 100);
+            return candidate;
         }
 
         function addStockItem(e) {
             e.preventDefault();
             const branch = getActiveBranch();
-            const customId = document.getElementById('item-custom-id').value.trim();
+            const rawCustomId = document.getElementById('item-custom-id').value.trim().toUpperCase().replace(/\s+/g, '-');
             const huid = document.getElementById('item-huid').value.trim().toUpperCase();
             const name = document.getElementById('item-name').value.trim();
             const size = document.getElementById('item-size').value.trim();
@@ -1362,9 +1363,9 @@
             const addonName = document.getElementById('item-addon-name').value.trim();
             const addonPrice = Number(document.getElementById('item-addon-price').value || 0);
 
-            const id = customId || (`GLD-${Math.floor(1000 + Math.random() * 9000)}`);
-            if ((branch.inventory || []).some(i => i.id.toLowerCase() === id.toLowerCase())) {
-                return showToast('Item ID already exists!', true);
+            const id = rawCustomId || generateUniqueBarcodeId(branch);
+            if ((branch.inventory || []).some(i => String(i.id || '').toUpperCase() === id)) {
+                return showToast('Item ID / Barcode already exists!', true);
             }
 
             const newItem = { id, huid, name, size, purity, netWt, fixedPrice, customMaking, hallmarkCharge, addonName, addonPrice, status: 'available' };
@@ -1381,11 +1382,58 @@
             document.getElementById('add-stock-card').classList.add('hidden');
             renderInventory();
             updateDashboard();
-            showToast('Item saved successfully!');
+            showToast(`Item saved! Barcode: ${id}`);
 
             if (actionType === 'print') {
                 printBarcodeTag(id);
             }
+        }
+        function renderBarcodeElement(selector, value) {
+            const cleanCode = String(value || '').trim().replace(/\s+/g, '-');
+            if (!cleanCode) return;
+
+            const draw = () => {
+                const el = document.querySelector(selector);
+                if (!el) return;
+                if (typeof JsBarcode === 'function') {
+                    try {
+                        JsBarcode(selector, cleanCode, {
+                            format: 'CODE128',
+                            width: 1.7,
+                            height: 44,
+                            displayValue: true,
+                            fontSize: 12,
+                            margin: 4
+                        });
+                        return;
+                    } catch (err) {
+                        console.error('JsBarcode render error:', err);
+                    }
+                }
+                // Fallback if JsBarcode CDN is blocked or slow
+                el.innerHTML = `<text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold">${cleanCode}</text>`;
+            };
+
+            requestAnimationFrame(() => setTimeout(draw, 30));
+        }
+
+        function printBarcodeTag(id) {
+            const branch = getActiveBranch();
+            const item = (branch.inventory || []).find(i => i.id === id);
+            if (!item) return;
+
+            const area = document.getElementById('printable-area');
+            area.innerHTML = `
+                <div class="bg-white p-4 border-2 border-dashed border-gray-400 rounded-xl max-w-xs mx-auto text-center space-y-1">
+                    <div class="text-xs font-extrabold uppercase tracking-wide">${branch.name}</div>
+                    <div class="text-sm font-bold">${item.name} (${item.purity})</div>
+                    <div class="text-xs font-semibold">Wt: ${Number(item.netWt).toFixed(3)}g ${item.size ? `| Size: ${item.size}` : ''}</div>
+                    <svg id="barcode-svg" class="mx-auto"></svg>
+                </div>
+            `;
+            document.getElementById('print-modal').classList.remove('hidden');
+            document.getElementById('print-modal').classList.add('flex');
+            renderBarcodeElement('#barcode-svg', item.id);
         }
 
         function renderInventory() {
@@ -1437,27 +1485,6 @@
                 updateDashboard();
                 showToast('Item deleted');
             });
-        }
-
-        function printBarcodeTag(id) {
-            const branch = getActiveBranch();
-            const item = (branch.inventory || []).find(i => i.id === id);
-            if (!item) return;
-
-            const area = document.getElementById('printable-area');
-            area.innerHTML = `
-                <div class="bg-white p-4 border-2 border-dashed border-gray-400 rounded-xl max-w-xs mx-auto text-center space-y-1">
-                    <div class="text-xs font-extrabold uppercase tracking-wide">${branch.name}</div>
-                    <div class="text-sm font-bold">${item.name} (${item.purity})</div>
-                    <div class="text-xs font-semibold">Wt: ${Number(item.netWt).toFixed(3)}g ${item.size ? `| Size: ${item.size}` : ''}</div>
-                    <svg id="barcode-svg" class="mx-auto"></svg>
-                </div>
-            `;
-            document.getElementById('print-modal').classList.remove('hidden');
-            document.getElementById('print-modal').classList.add('flex');
-            if (typeof JsBarcode !== 'undefined') {
-                JsBarcode("#barcode-svg", item.id, { width: 1.6, height: 42, fontSize: 12, margin: 4 });
-            }
         }
 
         function hasPosPermission() {
@@ -2044,3 +2071,4 @@
     </script>
 </body>
 </html>
+```
