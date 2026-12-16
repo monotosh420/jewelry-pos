@@ -760,6 +760,13 @@
         const FB_CONFIG_KEY = 'jewelry_pos_firebase_cfg_v2';
         const FB_DISABLED_KEY = 'jewelry_pos_firebase_disabled_v2';
 
+        // Optional: Paste your Firebase details here so every device connects automatically without manual setup
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "",
+            databaseURL: "",
+            projectId: ""
+        };
+
         function createDefaultAppData() {
             return {
                 owner: { id: 'admin', pin: '1234' },
@@ -855,7 +862,7 @@
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => {
                 box.classList.add('opacity-0', 'pointer-events-none');
-            }, 3000);
+            }, 3500);
         }
 
         function openConfirmModal(msg, cb) {
@@ -918,43 +925,75 @@
         function getSavedFbConfig() {
             if (localStorage.getItem(FB_DISABLED_KEY) === '1') return null;
             try {
-                return JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
-            } catch (e) {
-                return null;
+                const stored = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
+                if (stored && stored.databaseURL) return stored;
+            } catch (e) {}
+            if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.databaseURL) {
+                return DEFAULT_FIREBASE_CONFIG;
             }
+            return null;
         }
 
-        function updateSyncBadge(status) {
+        function normalizeDatabaseUrl(url) {
+            let clean = (url || '').trim();
+            if (!clean) return '';
+            if (!/^https?:\/\//i.test(clean)) {
+                clean = 'https://' + clean;
+            }
+            return clean.replace(/\/+$/, '');
+        }
+
+        function updateSyncBadge(status, reason = '') {
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
             if (status === 'connected') {
                 badge.className = 'px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 text-[10px]';
                 badge.innerHTML = '<i class="fas fa-cloud mr-0.5"></i> Live Cloud';
+                badge.title = 'Connected to Firebase Realtime Database';
             } else if (status === 'connecting') {
                 badge.className = 'px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 text-[10px]';
                 badge.innerHTML = '<i class="fas fa-sync fa-spin mr-0.5"></i> Syncing...';
+                badge.title = 'Connecting to Firebase...';
             } else {
                 badge.className = 'px-2 py-0.5 rounded-full font-bold bg-gray-100 text-gray-600 text-[10px]';
-                badge.innerHTML = '<i class="fas fa-database mr-0.5"></i> Local / Offline';
+                badge.innerHTML = `<i class="fas fa-database mr-0.5"></i> Local / Offline${reason ? ` (${reason})` : ''}`;
+                badge.title = reason || 'Offline mode';
             }
         }
 
         function initFirebaseCloud() {
             const savedCfg = getSavedFbConfig();
-            if (!savedCfg || !savedCfg.databaseURL || typeof firebase === 'undefined') {
+            const dbUrl = savedCfg ? normalizeDatabaseUrl(savedCfg.databaseURL) : '';
+            if (!savedCfg || !dbUrl) {
                 updateSyncBadge('offline');
+                return;
+            }
+            if (typeof firebase === 'undefined') {
+                updateSyncBadge('offline', 'SDK Blocked');
                 return;
             }
             try {
                 updateSyncBadge('connecting');
-                if (!firebase.apps.length) {
-                    firebase.initializeApp({
-                        apiKey: savedCfg.apiKey,
-                        authDomain: savedCfg.authDomain || (savedCfg.projectId ? `${savedCfg.projectId}.firebaseapp.com` : undefined),
-                        databaseURL: savedCfg.databaseURL,
-                        projectId: savedCfg.projectId
-                    });
+                const appConfig = {
+                    databaseURL: dbUrl
+                };
+                if (savedCfg.apiKey) appConfig.apiKey = savedCfg.apiKey.trim();
+                if (savedCfg.projectId) {
+                    appConfig.projectId = savedCfg.projectId.trim();
+                    appConfig.authDomain = `${savedCfg.projectId.trim()}.firebaseapp.com`;
                 }
+
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(appConfig);
+                }
+
+                const connectedRef = firebase.database().ref('.info/connected');
+                connectedRef.on('value', (snap) => {
+                    if (snap.val() === true) {
+                        updateSyncBadge('connected');
+                    }
+                });
+
                 fbDbRef = firebase.database().ref('jewelry_store_data');
                 fbDbRef.on('value', (snapshot) => {
                     const remoteData = snapshot.val();
@@ -971,12 +1010,16 @@
                         fbDbRef.set(appData);
                     }
                     updateSyncBadge('connected');
-                }, () => {
-                    updateSyncBadge('offline');
+                }, (error) => {
+                    console.error('Firebase read error:', error);
+                    const errMsg = error && error.code === 'PERMISSION_DENIED' ? 'Rules Denied' : 'Sync Error';
+                    updateSyncBadge('offline', errMsg);
+                    showToast(`Cloud Sync Error: ${error.message || errMsg}`, true);
                 });
             } catch (e) {
                 console.error('Firebase initialization failed:', e);
-                updateSyncBadge('offline');
+                updateSyncBadge('offline', 'Config Error');
+                showToast(`Firebase Config Error: ${e.message}`, true);
             }
         }
 
@@ -984,19 +1027,22 @@
             if (fbDbRef && !isApplyingRemoteUpdate) {
                 fbDbRef.set(appData)
                     .then(() => updateSyncBadge('connected'))
-                    .catch(() => updateSyncBadge('offline'));
+                    .catch((err) => {
+                        console.error('Firebase write error:', err);
+                        updateSyncBadge('offline', 'Write Denied');
+                    });
             }
         }
 
         function saveFirebaseConfig() {
             const apiKey = document.getElementById('fb-api-key').value.trim();
-            const databaseURL = document.getElementById('fb-db-url').value.trim();
+            const databaseURL = normalizeDatabaseUrl(document.getElementById('fb-db-url').value);
             const projectId = document.getElementById('fb-project-id').value.trim();
             if (!databaseURL) return showToast('Please enter a Firebase Database URL', true);
             localStorage.removeItem(FB_DISABLED_KEY);
             localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ apiKey, databaseURL, projectId }));
-            showToast('Firebase configuration saved! Reloading...');
-            setTimeout(() => location.reload(), 700);
+            showToast('Firebase configuration saved! Connecting...');
+            setTimeout(() => location.reload(), 600);
         }
 
         function disconnectFirebase() {
@@ -1515,7 +1561,6 @@
             const overrideMaking = Number(document.getElementById('pos-override-making').value || 0);
             let makingCharge = 0;
             if (isSilver) {
-                // Silver making charge is strictly per-piece (customMaking on the item; 0 if none)
                 makingCharge = Number(item.customMaking || 0);
             } else {
                 const makingRate = item.customMaking > 0 ? Number(item.customMaking) : overrideMaking;
@@ -1642,15 +1687,14 @@
 
             const area = document.getElementById('printable-area');
             area.innerHTML = `
-                <div class="a4-invoice-sheet bg-white p-7 border-2 border-amber-800 text-gray-900 text-sm w-full mx-auto flex flex-col justify-between">
+                <div class="a4-invoice-sheet bg-white p-8 border border-amber-800 text-gray-900 text-sm w-full">
                     <div class="space-y-5">
                         <div class="flex justify-between items-center border-b-2 border-amber-800 pb-4 gap-4">
                             <div class="w-20 h-20 flex items-center justify-center">
                                 ${branch.leftLogo ? `<img src="${branch.leftLogo}" alt="Logo" class="max-h-20 max-w-20 object-contain">` : ``}
                             </div>
                             <div class="text-center flex-1 space-y-1">
-                                <div class="text-[11px] font-bold uppercase tracking-widest text-amber-800">Tax Invoice / Cash Memo</div>
-                                <h1 class="text-2xl font-black uppercase tracking-wide text-gray-950">${branch.name}</h1>
+                                <h1 class="text-3xl font-black uppercase tracking-wide text-gray-950">${branch.name}</h1>
                                 ${branch.address ? `<p class="text-xs text-gray-700">${branch.address}</p>` : ''}
                                 <p class="text-xs text-gray-700">${branch.phone || ''} ${branch.email ? `| ${branch.email}` : ''}</p>
                                 ${branch.gstNumber ? `<p class="font-mono text-xs font-bold text-gray-900">GSTIN: ${branch.gstNumber}</p>` : ''}
@@ -1660,7 +1704,7 @@
                             </div>
                         </div>
 
-                        <div class="flex justify-between items-start gap-4 text-xs bg-amber-50/40 p-3.5 rounded-lg border border-amber-200">
+                        <div class="flex justify-between items-start gap-4 text-xs bg-amber-50/40 p-4 rounded-lg border border-amber-200">
                             <div class="space-y-1">
                                 <div class="text-sm font-bold text-gray-950">Customer: ${inv.custName}</div>
                                 ${inv.custPhone ? `<div class="text-gray-700">Phone: ${inv.custPhone}</div>` : ''}
@@ -1672,9 +1716,9 @@
                             </div>
                         </div>
 
-                        <table class="w-full border-collapse text-xs border border-gray-400">
+                        <table class="w-full border-collapse text-xs border border-gray-300">
                             <thead>
-                                <tr class="bg-amber-900 text-white text-xs">
+                                <tr class="bg-amber-900 text-white text-[11px]">
                                     <th class="py-2.5 px-3 text-left border border-amber-900">Item Description</th>
                                     <th class="py-2.5 px-2 text-center border border-amber-900">Purity</th>
                                     <th class="py-2.5 px-2 text-center border border-amber-900">Net Wt</th>
@@ -1683,42 +1727,37 @@
                                     <th class="py-2.5 px-3 text-right border border-amber-900">Amount</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-300">
+                            <tbody class="divide-y divide-gray-200">
                                 ${inv.items.map(it => `
                                     <tr>
-                                        <td class="py-2.5 px-3 border border-gray-300">
+                                        <td class="py-2.5 px-3 border border-gray-200">
                                             <div class="font-bold text-gray-900">${it.name} ${it.size ? `(${it.size})` : ''}</div>
-                                            <div class="text-[11px] font-mono text-gray-500">ID: ${it.id} ${it.huid ? `| HUID: ${it.huid}` : ''}</div>
-                                            ${Number(it.hallmarkCharge || 0) > 0 ? `<div class="text-[11px] text-gray-800">Hallmark Charge: ₹${Number(it.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
-                                            ${it.addonName ? `<div class="text-[11px] text-gray-800">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
+                                            <div class="text-[10px] font-mono text-gray-500">ID: ${it.id} ${it.huid ? `| HUID: ${it.huid}` : ''}</div>
+                                            ${Number(it.hallmarkCharge || 0) > 0 ? `<div class="text-[10px] text-gray-800">Hallmark Charge: ₹${Number(it.hallmarkCharge).toLocaleString('en-IN')}</div>` : ''}
+                                            ${it.addonName ? `<div class="text-[10px] text-gray-800">+ ${it.addonName}: ₹${Number(it.addonPrice).toLocaleString('en-IN')}</div>` : ''}
                                         </td>
-                                        <td class="py-2.5 px-2 text-center font-bold border border-gray-300">${it.purity}</td>
-                                        <td class="py-2.5 px-2 text-center font-bold border border-gray-300">${Number(it.netWt).toFixed(3)}g</td>
-                                        <td class="py-2.5 px-3 text-right border border-gray-300">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
-                                        <td class="py-2.5 px-3 text-right border border-gray-300">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
-                                        <td class="py-2.5 px-3 text-right font-bold border border-gray-300">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
+                                        <td class="py-2.5 px-2 text-center font-bold border border-gray-200">${it.purity}</td>
+                                        <td class="py-2.5 px-2 text-center font-bold border border-gray-200">${Number(it.netWt).toFixed(3)}g</td>
+                                        <td class="py-2.5 px-3 text-right border border-gray-200">₹${Math.round(it.metalValue).toLocaleString('en-IN')}</td>
+                                        <td class="py-2.5 px-3 text-right border border-gray-200">₹${Math.round(it.makingCharge).toLocaleString('en-IN')}</td>
+                                        <td class="py-2.5 px-3 text-right font-bold border border-gray-200">₹${Math.round(it.totalBeforeGst).toLocaleString('en-IN')}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
                         </table>
                     </div>
 
-                    <div class="pt-6 space-y-4">
-                        <div class="flex justify-end">
-                            <div class="w-80 bg-amber-50/50 p-4 rounded-lg border border-amber-300 space-y-1.5 text-xs">
-                                ${inv.extraAddon > 0 ? `<div class="flex justify-between"><span>Additional Charges:</span><span>₹${inv.extraAddon.toLocaleString('en-IN')}</span></div>` : ''}
-                                ${inv.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Discount:</span><span>- ₹${inv.discount.toLocaleString('en-IN')}</span></div>` : ''}
-                                <div class="flex justify-between font-semibold"><span>Subtotal:</span><span>₹${inv.subtotal.toLocaleString('en-IN')}</span></div>
-                                <div class="flex justify-between text-gray-700"><span>CGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                                <div class="flex justify-between text-gray-700"><span>SGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
-                                <div class="flex justify-between border-t border-amber-400 pt-2 text-base font-black text-gray-950">
-                                    <span>Grand Total:</span>
-                                    <span>₹${inv.grandTotal.toLocaleString('en-IN')}</span>
-                                </div>
+                    <div class="flex justify-end pt-6">
+                        <div class="w-80 bg-amber-50/50 p-4 rounded-lg border border-amber-300 space-y-2 text-xs">
+                            ${inv.extraAddon > 0 ? `<div class="flex justify-between"><span>Additional Charges:</span><span>₹${inv.extraAddon.toLocaleString('en-IN')}</span></div>` : ''}
+                            ${inv.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Discount:</span><span>- ₹${inv.discount.toLocaleString('en-IN')}</span></div>` : ''}
+                            <div class="flex justify-between font-semibold"><span>Subtotal:</span><span>₹${inv.subtotal.toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between text-gray-700"><span>CGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between text-gray-700"><span>SGST (1.5%):</span><span>₹${Math.round(inv.gst / 2).toLocaleString('en-IN')}</span></div>
+                            <div class="flex justify-between border-t border-amber-400 pt-2.5 text-base font-black text-gray-950">
+                                <span>Grand Total:</span>
+                                <span>₹${inv.grandTotal.toLocaleString('en-IN')}</span>
                             </div>
-                        </div>
-                        <div class="border-t border-gray-300 pt-2 text-center text-[11px] text-gray-500">
-                            Thank you for shopping with ${branch.name}!
                         </div>
                     </div>
                 </div>
@@ -1809,12 +1848,7 @@
             document.getElementById('set-owner-id').value = appData.owner.id;
             document.getElementById('set-owner-pin').value = appData.owner.pin;
 
-            let savedCfg = {};
-            try {
-                savedCfg = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null') || {};
-            } catch (e) {
-                savedCfg = {};
-            }
+            const savedCfg = getSavedFbConfig() || {};
             document.getElementById('fb-api-key').value = savedCfg.apiKey || '';
             document.getElementById('fb-db-url').value = savedCfg.databaseURL || '';
             document.getElementById('fb-project-id').value = savedCfg.projectId || '';
