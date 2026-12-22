@@ -330,6 +330,13 @@
                             <input type="number" id="calc-making-val" oninput="calculateJewelryPrice()" class="w-full px-3 py-2 rounded-xl border text-sm font-bold">
                         </div>
                         <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Hallmark Charge (₹)</label>
+                            <input type="number" id="calc-hallmark-val" value="0" oninput="calculateJewelryPrice()" class="w-full px-3 py-2 rounded-xl border text-sm font-bold bg-amber-50/40">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Addon / Shakha Price (₹ - No GST)</label>
                             <input type="number" id="calc-addon-price" value="0" oninput="calculateJewelryPrice()" class="w-full px-3 py-2 rounded-xl border text-sm font-bold">
                         </div>
@@ -344,6 +351,10 @@
                         <div class="flex justify-between text-gray-700">
                             <span>Making Charge:</span>
                             <span id="calc-res-making" class="font-bold">₹ 0</span>
+                        </div>
+                        <div id="calc-res-hallmark-row" class="hidden flex justify-between text-gray-700">
+                            <span>Hallmark Charge:</span>
+                            <span id="calc-res-hallmark" class="font-bold">₹ 0</span>
                         </div>
                         <div id="calc-res-addon-row" class="hidden flex justify-between text-gray-700">
                             <span id="calc-res-addon-label">Addon:</span>
@@ -365,9 +376,64 @@
             <section id="view-inventory" class="hidden space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-lg text-gray-900">Branch Stock & Barcode</h2>
-                    <button type="button" onclick="toggleAddStockForm()" class="owner-only px-3.5 py-2 gold-gradient text-white font-bold rounded-xl text-xs shadow">
-                        <i class="fas fa-plus mr-1"></i> Add Item
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleStockAuditModal()" class="px-3 py-2 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold rounded-xl text-xs shadow-sm">
+                            <i class="fas fa-barcode mr-1"></i> Audit Stock
+                        </button>
+                        <button type="button" onclick="toggleAddStockForm()" class="owner-only px-3.5 py-2 gold-gradient text-white font-bold rounded-xl text-xs shadow">
+                            <i class="fas fa-plus mr-1"></i> Add Item
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BARCODE STOCK AUDIT / RECONCILIATION PANEL -->
+                <div id="stock-audit-panel" class="hidden bg-white rounded-2xl border-2 border-amber-300 p-4 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between border-b border-amber-100 pb-2">
+                        <div>
+                            <h3 class="font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                                <i class="fas fa-clipboard-check text-amber-600"></i> Barcode Stock Reconciliation
+                            </h3>
+                            <p class="text-[11px] text-gray-500">Scan or enter barcodes to verify physical stock against branch inventory</p>
+                        </div>
+                        <button type="button" onclick="toggleStockAuditModal()" class="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="audit-barcode-input" onkeydown="handleAuditBarcodeScan(event)" placeholder="Scan or type Barcode / HUID..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50/40 text-sm font-mono font-bold uppercase outline-none focus:ring-2 focus:ring-amber-200">
+                        <button type="button" onclick="scanAuditBarcode()" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs shadow active:scale-95">
+                            Verify
+                        </button>
+                        <button type="button" onclick="resetStockAudit()" class="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs">
+                            Reset
+                        </button>
+                    </div>
+
+                    <div id="audit-last-status" class="hidden text-xs font-bold px-3 py-2 rounded-xl border"></div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                            <div class="text-[10px] font-bold text-emerald-700 uppercase">Matched</div>
+                            <div id="audit-matched-count" class="text-xl font-black text-emerald-800">0</div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                            <div class="text-[10px] font-bold text-amber-700 uppercase">Not Matched (Missing)</div>
+                            <div id="audit-missing-count" class="text-xl font-black text-amber-800">0</div>
+                        </div>
+                        <div class="bg-red-50 border border-red-200 rounded-xl p-2.5">
+                            <div class="text-[10px] font-bold text-red-700 uppercase">Unknown / Sold</div>
+                            <div id="audit-extra-count" class="text-xl font-black text-red-700">0</div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-1.5 bg-gray-100 p-1 rounded-xl text-[11px] font-bold">
+                        <button type="button" onclick="setAuditTab('missing')" id="audit-tab-missing" class="flex-1 py-1.5 rounded-lg bg-white text-amber-900 shadow-sm">Missing (<span id="audit-tab-missing-num">0</span>)</button>
+                        <button type="button" onclick="setAuditTab('matched')" id="audit-tab-matched" class="flex-1 py-1.5 rounded-lg text-gray-600">Matched (<span id="audit-tab-matched-num">0</span>)</button>
+                        <button type="button" onclick="setAuditTab('extra')" id="audit-tab-extra" class="flex-1 py-1.5 rounded-lg text-gray-600">Unknown/Sold (<span id="audit-tab-extra-num">0</span>)</button>
+                    </div>
+
+                    <div id="audit-result-list" class="max-h-60 overflow-y-auto space-y-1.5 text-xs"></div>
                 </div>
 
                 <div class="flex gap-2 bg-white p-2 rounded-xl border border-gray-200">
@@ -490,6 +556,11 @@
 
                     <div id="pos-cart-list" class="space-y-2">
                         <p class="text-xs text-gray-400 text-center py-4 bg-gray-50 rounded-xl border border-dashed">No items added to bill yet</p>
+                    </div>
+
+                    <div id="pos-hallmark-summary-box" class="bg-amber-50/80 border border-amber-200 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs font-bold text-amber-950">
+                        <span>Item Hallmark Charges (Included in Bill):</span>
+                        <span id="pos-hallmark-total">₹ 0</span>
                     </div>
 
                     <div class="border-t pt-3 space-y-3">
@@ -829,6 +900,9 @@
         let selectedLoginRole = 'owner';
         let posCart = [];
         let invFilter = 'all';
+        let auditedBarcodes = new Set();
+        let auditUnknownItems = [];
+        let auditActiveTab = 'missing';
         let confirmCallback = null;
         let fbDbRef = null;
         let isApplyingRemoteUpdate = false;
@@ -1282,6 +1356,7 @@
             document.getElementById('calc-purity').value = item.purity;
             onCalcPurityChange();
             if (item.customMaking > 0) document.getElementById('calc-making-val').value = item.customMaking;
+            document.getElementById('calc-hallmark-val').value = Number(item.hallmarkCharge || 0);
             document.getElementById('calc-addon-name').value = item.addonName || '';
             document.getElementById('calc-addon-price').value = item.addonPrice || 0;
             calculateJewelryPrice();
@@ -1293,6 +1368,7 @@
             const grams = Number(document.getElementById('calc-grams').value || 0);
             const purity = document.getElementById('calc-purity').value;
             const makingRate = Number(document.getElementById('calc-making-val').value || 0);
+            const hallmarkCharge = Number(document.getElementById('calc-hallmark-val').value || 0);
             const addonName = document.getElementById('calc-addon-name').value.trim();
             const addonPrice = Number(document.getElementById('calc-addon-price').value || 0);
 
@@ -1312,10 +1388,18 @@
 
             const goldAndMakingTotal = metalValue + makingCharge;
             const gst = isSilver ? 0 : goldAndMakingTotal * 0.03;
-            const total = goldAndMakingTotal + addonPrice + gst;
+            const total = goldAndMakingTotal + hallmarkCharge + addonPrice + gst;
 
             document.getElementById('calc-res-metal').textContent = `₹ ${Math.round(metalValue).toLocaleString('en-IN')}`;
             document.getElementById('calc-res-making').textContent = `₹ ${Math.round(makingCharge).toLocaleString('en-IN')}`;
+
+            const hallmarkRow = document.getElementById('calc-res-hallmark-row');
+            if (hallmarkCharge > 0) {
+                hallmarkRow.classList.remove('hidden');
+                document.getElementById('calc-res-hallmark').textContent = `₹ ${Math.round(hallmarkCharge).toLocaleString('en-IN')}`;
+            } else {
+                hallmarkRow.classList.add('hidden');
+            }
 
             const addonRow = document.getElementById('calc-res-addon-row');
             if (addonPrice > 0) {
@@ -1333,60 +1417,151 @@
         function toggleAddStockForm() {
             document.getElementById('add-stock-card').classList.toggle('hidden');
         }
-        function generateUniqueBarcodeId(branch) {
-            const existingIds = new Set(
-                (branch.inventory || []).map(item => String(item.id || '').trim().toUpperCase())
-            );
-            let candidate = '';
-            let attempts = 0;
-            do {
-                const randomNum = Math.floor(100000 + Math.random() * 900000);
-                candidate = `JWL${randomNum}`;
-                attempts += 1;
-            } while (existingIds.has(candidate) && attempts < 100);
-            return candidate;
-        }
 
-        function addStockItem(e) {
-            e.preventDefault();
-            const branch = getActiveBranch();
-            const rawCustomId = document.getElementById('item-custom-id').value.trim().toUpperCase().replace(/\s+/g, '-');
-            const huid = document.getElementById('item-huid').value.trim().toUpperCase();
-            const name = document.getElementById('item-name').value.trim();
-            const size = document.getElementById('item-size').value.trim();
-            const purity = document.getElementById('item-purity').value;
-            const netWt = Number(document.getElementById('item-net-wt').value || 0);
-            const fixedPrice = Number(document.getElementById('item-fixed-price').value || 0);
-            const customMaking = Number(document.getElementById('item-custom-making').value || 0);
-            const hallmarkCharge = Number(document.getElementById('item-hallmark-charge').value || 0);
-            const addonName = document.getElementById('item-addon-name').value.trim();
-            const addonPrice = Number(document.getElementById('item-addon-price').value || 0);
+        function filterInventory(mode) {
+            invFilter = ['all', 'available', 'sold'].includes(mode) ? mode : 'all';
 
-            const id = rawCustomId || generateUniqueBarcodeId(branch);
-            if ((branch.inventory || []).some(i => String(i.id || '').toUpperCase() === id)) {
-                return showToast('Item ID / Barcode already exists!', true);
-            }
+            const activeCls = 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-amber-600 text-white transition';
+            const inactiveCls = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-gray-600 transition';
 
-            const newItem = { id, huid, name, size, purity, netWt, fixedPrice, customMaking, hallmarkCharge, addonName, addonPrice, status: 'available' };
-            branch.inventory = branch.inventory || [];
-            branch.inventory.unshift(newItem);
-            saveData();
+            const btnAll = document.getElementById('filter-inv-all');
+            const btnAvail = document.getElementById('filter-inv-avail');
+            const btnSold = document.getElementById('filter-inv-sold');
 
-            const actionType = e.submitter ? e.submitter.value : 'save';
-            e.target.reset();
-            document.getElementById('item-fixed-price').value = 0;
-            document.getElementById('item-custom-making').value = 0;
-            document.getElementById('item-hallmark-charge').value = 0;
-            document.getElementById('item-addon-price').value = 0;
-            document.getElementById('add-stock-card').classList.add('hidden');
+            if (btnAll) btnAll.className = invFilter === 'all' ? activeCls : inactiveCls;
+            if (btnAvail) btnAvail.className = invFilter === 'available' ? activeCls : inactiveCls;
+            if (btnSold) btnSold.className = invFilter === 'sold' ? activeCls : inactiveCls;
+
             renderInventory();
-            updateDashboard();
-            showToast(`Item saved! Barcode: ${id}`);
+        }
 
-            if (actionType === 'print') {
-                printBarcodeTag(id);
+        function toggleStockAuditModal() {
+            const panel = document.getElementById('stock-audit-panel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                renderStockAuditSummary();
+                setTimeout(() => document.getElementById('audit-barcode-input')?.focus(), 50);
             }
         }
+
+        function resetStockAudit() {
+            openConfirmModal('Reset current barcode stock audit session?', () => {
+                auditedBarcodes.clear();
+                auditUnknownItems = [];
+                const statusEl = document.getElementById('audit-last-status');
+                if (statusEl) {
+                    statusEl.classList.add('hidden');
+                    statusEl.textContent = '';
+                }
+                renderStockAuditSummary();
+                showToast('Stock audit reset');
+            });
+        }
+
+        function handleAuditBarcodeScan(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                scanAuditBarcode();
+            }
+        }
+
+        function setAuditTab(tab) {
+            auditActiveTab = tab;
+            ['missing', 'matched', 'extra'].forEach(t => {
+                const btn = document.getElementById(`audit-tab-${t}`);
+                if (!btn) return;
+                if (t === tab) {
+                    btn.className = 'flex-1 py-1.5 rounded-lg bg-white text-amber-900 shadow-sm';
+                } else {
+                    btn.className = 'flex-1 py-1.5 rounded-lg text-gray-600';
+                }
+            });
+            renderStockAuditSummary();
+        }
+
+        function scanAuditBarcode() {
+            const input = document.getElementById('audit-barcode-input');
+            const raw = (input?.value || '').trim().toUpperCase();
+            if (!raw) return;
+
+            const branch = getActiveBranch();
+            const inventory = branch.inventory || [];
+            const matchedItem = inventory.find(i =>
+                String(i.id || '').trim().toUpperCase() === raw ||
+                (i.huid && String(i.huid || '').trim().toUpperCase() === raw)
+            );
+
+            const statusEl = document.getElementById('audit-last-status');
+            statusEl.classList.remove('hidden');
+
+            if (matchedItem && matchedItem.status === 'available') {
+                const code = String(matchedItem.id).toUpperCase();
+                if (auditedBarcodes.has(code)) {
+                    statusEl.className = 'text-xs font-bold px-3 py-2 rounded-xl border bg-amber-50 border-amber-300 text-amber-900';
+                    statusEl.textContent = `Already scanned: ${matchedItem.name} (${code})`;
+                    showToast(`${code} already scanned`, true);
+                } else {
+                    auditedBarcodes.add(code);
+                    statusEl.className = 'text-xs font-bold px-3 py-2 rounded-xl border bg-emerald-50 border-emerald-300 text-emerald-900';
+                    statusEl.textContent = `Matched: ${matchedItem.name} (${code})`;
+                    showToast(`Matched ${code}`);
+                }
+            } else if (matchedItem && matchedItem.status === 'sold') {
+                const code = String(matchedItem.id).toUpperCase();
+                if (!auditUnknownItems.some(u => u.code === code)) {
+                    auditUnknownItems.push({ code, name: matchedItem.name, reason: 'Already Sold' });
+                }
+                statusEl.className = 'text-xs font-bold px-3 py-2 rounded-xl border bg-red-50 border-red-300 text-red-800';
+                statusEl.textContent = `Sold item scanned: ${matchedItem.name} (${code})`;
+                showToast(`${code} is already sold!`, true);
+            } else {
+                if (!auditUnknownItems.some(u => u.code === raw)) {
+                    auditUnknownItems.push({ code: raw, name: 'Not in Stock', reason: 'Unknown Barcode' });
+                }
+                statusEl.className = 'text-xs font-bold px-3 py-2 rounded-xl border bg-red-50 border-red-300 text-red-800';
+                statusEl.textContent = `Not found in branch stock: ${raw}`;
+                showToast(`Unknown barcode: ${raw}`, true);
+            }
+
+            input.value = '';
+            input.focus();
+            renderStockAuditSummary();
+        }
+
+        function renderStockAuditSummary() {
+            const panel = document.getElementById('stock-audit-panel');
+            if (!panel || panel.classList.contains('hidden')) return;
+
+            const branch = getActiveBranch();
+            const availItems = (branch.inventory || []).filter(i => i.status === 'available');
+
+            const matchedItems = availItems.filter(i => auditedBarcodes.has(String(i.id || '').toUpperCase()));
+            const missingItems = availItems.filter(i => !auditedBarcodes.has(String(i.id || '').toUpperCase()));
+
+            document.getElementById('audit-matched-count').textContent = matchedItems.length;
+            document.getElementById('audit-missing-count').textContent = missingItems.length;
+            document.getElementById('audit-extra-count').textContent = auditUnknownItems.length;
+
+            document.getElementById('audit-tab-matched-num').textContent = matchedItems.length;
+            document.getElementById('audit-tab-missing-num').textContent = missingItems.length;
+            document.getElementById('audit-tab-extra-num').textContent = auditUnknownItems.length;
+
+            const listEl = document.getElementById('audit-result-list');
+            if (auditActiveTab === 'matched') {
+                listEl.innerHTML = matchedItems.length
+                    ? matchedItems.map(i => `<div class="flex items-center justify-between bg-emerald-50/70 border border-emerald-200 px-3 py-2 rounded-xl"><div><span class="font-mono font-bold text-emerald-900">${i.id}</span> — <b>${i.name}</b></div><span class="text-[11px] font-bold text-emerald-700">${Number(i.netWt).toFixed(3)}g</span></div>`).join('')
+                    : `<div class="text-center text-gray-400 py-4">No matched items yet</div>`;
+            } else if (auditActiveTab === 'extra') {
+                listEl.innerHTML = auditUnknownItems.length
+                    ? auditUnknownItems.map(u => `<div class="flex items-center justify-between bg-red-50/70 border border-red-200 px-3 py-2 rounded-xl"><div><span class="font-mono font-bold text-red-900">${u.code}</span> — <b>${u.name}</b></div><span class="text-[11px] font-bold text-red-700">${u.reason}</span></div>`).join('')
+                    : `<div class="text-center text-gray-400 py-4">No unknown or sold barcodes scanned</div>`;
+            } else {
+                listEl.innerHTML = missingItems.length
+                    ? missingItems.map(i => `<div class="flex items-center justify-between bg-amber-50/70 border border-amber-200 px-3 py-2 rounded-xl"><div><span class="font-mono font-bold text-amber-950">${i.id}</span> — <b>${i.name}</b></div><span class="text-[11px] font-bold text-amber-800">${Number(i.netWt).toFixed(3)}g</span></div>`).join('')
+                    : `<div class="text-center text-emerald-700 font-bold py-4">All stock items matched!</div>`;
+            }
+        }
+
         function renderBarcodeElement(selector, value) {
             const cleanCode = String(value || '').trim().replace(/\s+/g, '-');
             if (!cleanCode) return;
@@ -1409,7 +1584,6 @@
                         console.error('JsBarcode render error:', err);
                     }
                 }
-                // Fallback if JsBarcode CDN is blocked or slow
                 el.innerHTML = `<text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold">${cleanCode}</text>`;
             };
 
@@ -1588,6 +1762,7 @@
 
             if (!posCart.length) {
                 list.innerHTML = `<p class="text-xs text-gray-400 text-center py-4 bg-gray-50 rounded-xl border border-dashed">No items added to bill yet</p>`;
+                document.getElementById('pos-hallmark-total').textContent = '₹ 0';
                 document.getElementById('pos-subtotal').textContent = '₹ 0';
                 document.getElementById('pos-cgst').textContent = '₹ 0';
                 document.getElementById('pos-sgst').textContent = '₹ 0';
@@ -1597,11 +1772,13 @@
 
             let subtotal = extraAddon;
             let totalGst = 0;
+            let totalHallmark = 0;
 
             list.innerHTML = posCart.map(item => {
                 const d = calculateItemBillDetails(item);
                 subtotal += d.totalBeforeGst;
                 totalGst += d.gst;
+                totalHallmark += d.hallmarkCharge;
                 return `
                     <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200 flex items-center justify-between gap-2 text-xs">
                         <div>
@@ -1615,6 +1792,8 @@
                     </div>
                 `;
             }).join('');
+
+            document.getElementById('pos-hallmark-total').textContent = `₹ ${Math.round(totalHallmark).toLocaleString('en-IN')}`;
 
             const netSubtotal = Math.max(0, subtotal - discount);
             const cgst = totalGst / 2;
