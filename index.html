@@ -620,8 +620,32 @@
                         <input type="date" id="history-from-date" onchange="renderSalesHistory()" class="px-2 py-1.5 border rounded-lg text-xs font-medium bg-white">
                         <span class="text-gray-400">to</span>
                         <input type="date" id="history-to-date" onchange="renderSalesHistory()" class="px-2 py-1.5 border rounded-lg text-xs font-medium bg-white">
+                        <select id="history-gst-filter" onchange="renderSalesHistory()" class="px-2 py-1.5 border rounded-lg text-xs font-bold bg-white">
+                            <option value="all">All Bills</option>
+                            <option value="gst">GST Bills Only</option>
+                            <option value="non-gst">Without GST</option>
+                        </select>
                         <button type="button" onclick="clearHistoryDateFilter()" class="text-xs text-amber-700 font-bold px-2 py-1.5 bg-amber-100 rounded-lg">All</button>
                     </div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="grid grid-cols-3 gap-2 text-center flex-1 text-xs">
+                        <div class="bg-white rounded-xl p-2 border border-amber-100">
+                            <div class="text-[10px] font-bold text-gray-500">Taxable</div>
+                            <div id="hist-gst-taxable" class="font-extrabold text-gray-900">₹ 0</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-2 border border-amber-100">
+                            <div class="text-[10px] font-bold text-gray-500">Total GST</div>
+                            <div id="hist-gst-total" class="font-extrabold text-amber-800">₹ 0</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-2 border border-amber-100">
+                            <div class="text-[10px] font-bold text-gray-500">Grand Total</div>
+                            <div id="hist-grand-total" class="font-extrabold text-emerald-700">₹ 0</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="downloadGstBackupCsv()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-file-csv"></i> GST Backup (Only GST)
+                    </button>
                 </div>
                 <div id="sales-history-list" class="space-y-3"></div>
             </section>
@@ -862,6 +886,8 @@
                         email: '',
                         gstNumber: '',
                         invoiceSequence: 0,
+                        gstInvoiceSequence: 0,
+                        nonGstInvoiceSequence: 0,
                         staffList: [{ id: 'staff1', pin: '1111', name: 'Staff 1', canBill: true }],
                         rates: { '22K': 72000, '18K': 58900, '9K': 29500, 'Silver60': 600, 'Silver70': 700, 'Silver925': 925, 'making': 450, 'makingSilver925': 100, 'makingFlat': 0 },
                         leftLogo: '',
@@ -1964,11 +1990,21 @@
             const netSubtotal = Math.max(0, subtotal - discount);
             const grandTotal = Math.round(netSubtotal + totalGst);
 
-            branch.invoiceSequence = (branch.invoiceSequence || 0) + 1;
-            const nextSeqNum = branch.invoiceSequence;
+            let invoiceNo = '';
+            let nextSeqNum = 0;
+            if (noGst) {
+                branch.nonGstInvoiceSequence = (branch.nonGstInvoiceSequence || 0) + 1;
+                nextSeqNum = branch.nonGstInvoiceSequence;
+                invoiceNo = `NGST-${String(nextSeqNum).padStart(3, '0')}`;
+            } else {
+                branch.gstInvoiceSequence = (branch.gstInvoiceSequence || branch.invoiceSequence || 0) + 1;
+                nextSeqNum = branch.gstInvoiceSequence;
+                branch.invoiceSequence = nextSeqNum;
+                invoiceNo = `GST-${String(nextSeqNum).padStart(3, '0')}`;
+            }
 
             const invoice = {
-                invoiceNo: `INV-${String(nextSeqNum).padStart(3, '0')}`,
+                invoiceNo,
                 sequenceNo: nextSeqNum,
                 date: new Date().toISOString(),
                 custName, custPhone, custAddress,
@@ -2098,18 +2134,80 @@
         function clearHistoryDateFilter() {
             document.getElementById('history-from-date').value = '';
             document.getElementById('history-to-date').value = '';
+            if (document.getElementById('history-gst-filter')) {
+                document.getElementById('history-gst-filter').value = 'all';
+            }
             renderSalesHistory();
         }
 
-        function renderSalesHistory() {
+        function getFilteredSalesHistory() {
             const branch = getActiveBranch();
-            const list = document.getElementById('sales-history-list');
-            const fromDate = document.getElementById('history-from-date').value;
-            const toDate = document.getElementById('history-to-date').value;
+            const fromDate = document.getElementById('history-from-date')?.value || '';
+            const toDate = document.getElementById('history-to-date')?.value || '';
+            const gstFilter = document.getElementById('history-gst-filter')?.value || 'all';
 
             let sales = branch.sales || [];
             if (fromDate) sales = sales.filter(s => s.date.slice(0, 10) >= fromDate);
             if (toDate) sales = sales.filter(s => s.date.slice(0, 10) <= toDate);
+            if (gstFilter === 'gst') sales = sales.filter(s => !s.withoutGst && Number(s.gst || 0) > 0);
+            else if (gstFilter === 'non-gst') sales = sales.filter(s => s.withoutGst || Number(s.gst || 0) === 0);
+            return sales;
+        }
+
+        function downloadGstBackupCsv() {
+            const branch = getActiveBranch();
+            const fromDate = document.getElementById('history-from-date')?.value || '';
+            const toDate = document.getElementById('history-to-date')?.value || '';
+
+            // Strictly include ONLY GST bills in GST Backup (exclude Without GST bills)
+            let sales = (branch.sales || []).filter(s => !s.withoutGst && Number(s.gst || 0) > 0);
+            if (fromDate) sales = sales.filter(s => s.date.slice(0, 10) >= fromDate);
+            if (toDate) sales = sales.filter(s => s.date.slice(0, 10) <= toDate);
+
+            if (!sales.length) return showToast('GST ব্যাকআপের জন্য কোনো GST বিল পাওয়া যায়নি!', true);
+
+            const headers = ['Invoice No', 'Date', 'Customer Name', 'Phone', 'Bill Type', 'Subtotal (Taxable)', 'CGST (1.5%)', 'SGST (1.5%)', 'Total GST', 'Grand Total'];
+            const rows = sales.map(inv => {
+                const gst = Number(inv.gst || 0);
+                const cgst = Math.round(gst / 2);
+                const sgst = Math.round(gst / 2);
+                const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                return [
+                    esc(inv.invoiceNo),
+                    esc(new Date(inv.date).toLocaleDateString('en-IN')),
+                    esc(inv.custName),
+                    esc(inv.custPhone || ''),
+                    esc('GST Bill'),
+                    Number(inv.subtotal || 0),
+                    cgst,
+                    sgst,
+                    gst,
+                    Number(inv.grandTotal || 0)
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `gst_backup_only_gst_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('শুধুমাত্র GST বিলগুলোর ব্যাকআপ (CSV) ডাউনলোড হয়েছে!');
+        }
+
+        function renderSalesHistory() {
+            const list = document.getElementById('sales-history-list');
+            const sales = getFilteredSalesHistory();
+
+            const sumTaxable = sales.reduce((s, inv) => s + Number(inv.subtotal || 0), 0);
+            const sumGst = sales.reduce((s, inv) => s + Number(inv.gst || 0), 0);
+            const sumGrand = sales.reduce((s, inv) => s + Number(inv.grandTotal || 0), 0);
+
+            if (document.getElementById('hist-gst-taxable')) document.getElementById('hist-gst-taxable').textContent = `₹ ${Math.round(sumTaxable).toLocaleString('en-IN')}`;
+            if (document.getElementById('hist-gst-total')) document.getElementById('hist-gst-total').textContent = `₹ ${Math.round(sumGst).toLocaleString('en-IN')}`;
+            if (document.getElementById('hist-grand-total')) document.getElementById('hist-grand-total').textContent = `₹ ${Math.round(sumGrand).toLocaleString('en-IN')}`;
 
             if (!sales.length) {
                 list.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-sm text-gray-400">No invoices found.</div>`;
@@ -2342,6 +2440,8 @@
                 email: '',
                 gstNumber: '',
                 invoiceSequence: 0,
+                gstInvoiceSequence: 0,
+                nonGstInvoiceSequence: 0,
                 staffList: [],
                 rates: { ...current.rates },
                 leftLogo: '',
